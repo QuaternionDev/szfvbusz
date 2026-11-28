@@ -54,6 +54,7 @@ import hu.szfvbus.notify.AlertCheckWorker
 import hu.szfvbus.notify.AlertNotifier
 import hu.szfvbus.ui.alerts.AlertsScreen
 import hu.szfvbus.ui.changelog.ChangelogScreen
+import hu.szfvbus.ui.common.DebugRibbon
 import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.ui.dev.DevScreen
@@ -340,6 +341,9 @@ fun SzfvBusAppUi(openAlertsRequests: StateFlow<Int> = MutableStateFlow(0)) {
                 }
             }
         }
+
+        // A debug buildet minden oldalon jelöli; a párbeszédablakok saját ablakban, fölötte nyílnak.
+        DebugRibbon()
 
         // Az indítási figyelmeztetések egymás után jönnek, utánuk a frissítés; utazás közben nem ugranak fel.
         val opened = openedNotice

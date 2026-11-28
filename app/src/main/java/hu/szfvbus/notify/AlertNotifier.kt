@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import hu.szfvbus.BuildConfig
 import hu.szfvbus.MainActivity
 import hu.szfvbus.R
 import hu.szfvbus.data.api.MavinformParser
@@ -89,6 +90,8 @@ object AlertNotifier {
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
+            // A debug build értesítései is elárulják, honnan jönnek.
+            .apply { if (BuildConfig.DEBUG) setSubText("Debug build") }
     }
 
     private fun send(manager: NotificationManagerCompat, id: Int, notification: android.app.Notification) {

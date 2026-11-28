@@ -95,7 +95,10 @@ import hu.szfvbus.data.model.Place
 import hu.szfvbus.data.model.RidePhase
 import hu.szfvbus.data.model.Stop
 import hu.szfvbus.data.model.rideStatus
+import hu.szfvbus.ui.common.DebugBadge
+import hu.szfvbus.ui.common.DebugRed
 import hu.szfvbus.ui.common.Load
+import hu.szfvbus.ui.common.isDebugBuild
 import hu.szfvbus.ui.common.rememberNow
 import hu.szfvbus.ui.dev.devStatusText
 import hu.szfvbus.ui.notice.CONTACT_EMAIL
@@ -457,12 +460,20 @@ fun MapScreen(
         var versionTaps by remember { mutableIntStateOf(0) }
         AlertDialog(
             onDismissRequest = { showAbout = false },
-            title = { Text("SzfvBusz") },
+            title = { Text(if (isDebugBuild) "SzfvBusz Debug" else "SzfvBusz") },
             icon = { Icon(Icons.Default.DirectionsBus, contentDescription = null) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (isDebugBuild) {
+                        Text(
+                            "Ez egy fejlesztői (debug) build, nem a kiadott verzió.",
+                            color = DebugRed,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
                     Text(
-                        "Verzió: v${BuildConfig.VERSION_NAME}",
+                        "Verzió: v${BuildConfig.VERSION_NAME}" + if (isDebugBuild) " (debug)" else "",
                         modifier = Modifier.clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -592,7 +603,12 @@ private fun TopBar(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (isDebugBuild) {
+                        Spacer(Modifier.width(8.dp))
+                        DebugBadge()
+                    }
                 }
             }
             Spacer(Modifier.width(8.dp))

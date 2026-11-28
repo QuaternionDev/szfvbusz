@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A debug build ikonja fekete-fehér, hogy ne lehessen összekeverni a kiadott verzióval. -->
+    <color name="ic_launcher_background">#1A1A1A</color>
+</resources>
