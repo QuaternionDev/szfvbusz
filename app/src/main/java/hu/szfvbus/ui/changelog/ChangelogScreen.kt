@@ -43,7 +43,8 @@ enum class ChangeKind(val label: String) {
 
 data class Change(val kind: ChangeKind, val text: String)
 
-data class Release(val version: String, val changes: List<Change>)
+/** Egy verzió; a [title] a kiadás neve, ha van (például az adventi frissítéseknél). */
+data class Release(val version: String, val changes: List<Change>, val title: String? = null)
 
 private fun new(text: String) = Change(ChangeKind.NEW, text)
 private fun improved(text: String) = Change(ChangeKind.IMPROVED, text)
@@ -51,6 +52,22 @@ private fun fixed(text: String) = Change(ChangeKind.FIXED, text)
 
 /** Az eddigi összes verzió, a legújabb elöl. Az első mindig az éppen készülő verzió. */
 val RELEASES = listOf(
+    Release(
+        "0.6.1",
+        title = "Adventi frissítés #1 🕯️",
+        changes = listOf(
+            new(
+                "Karácsonyi téma december 1. és 28. között: fenyőzöld és piros színek világos és sötét módban, " +
+                    "ünneplőbe öltözött keresősáv, és egy kis hóesés, amikor megnyitod az alkalmazást. " +
+                    "December 1-jén az alkalmazás szól róla, és egy gombbal rögtön át is válthatsz rá. " +
+                    "December 28. után magától visszaáll a korábbi színvilág.",
+            ),
+            improved(
+                "Útvonaltervezés: a kiválasztott útvonalnál a térképen csak azok a buszok látszanak, amelyekkel " +
+                    "utazni fogsz, így jobban látszik az útvonal és a megállók.",
+            ),
+        ),
+    ),
     Release(
         "0.6.0",
         listOf(
@@ -247,12 +264,16 @@ private fun ReleaseCard(release: Release, current: Boolean) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "v${release.version}",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "v${release.version}",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    release.title?.let {
+                        Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
                 if (current) {
                     Tag("Jelenlegi verzió", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
                 }
