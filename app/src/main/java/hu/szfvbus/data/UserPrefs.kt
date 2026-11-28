@@ -25,6 +25,8 @@ data class Prefs(
     val showIntercity: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val colorTheme: ColorTheme = ColorTheme.SZFVBUSZ,
+    /** A karácsonyi téma előtti színvilág: a szezon végén erre áll vissza. */
+    val colorThemeBeforeChristmas: ColorTheme? = null,
     /** Értesítések az új forgalmi változásokról. */
     val notifyAlerts: Boolean = true,
     /** A rejtett fejlesztői mód, a Névjegyből kapcsolható be. */
@@ -53,7 +55,17 @@ enum class ThemeMode(val label: String) {
 enum class ColorTheme(val label: String, val description: String) {
     SZFVBUSZ("SzfvBusz", "Az alapértelmezett kék"),
     BUDAPESTGO("BudapestGO", "A BudapestGO alkalmazás lilája"),
+    /** Csak a karácsonyi időszakban választható (lásd [ChristmasSeason]). */
+    CHRISTMAS("Karácsonyi", "Fenyőzöld és piros, a karácsonyi hangulatért"),
 }
+
+/** A ténylegesen használt színvilág: a karácsonyi téma a szezonon kívül a korábbira vált. */
+fun Prefs.effectiveColorTheme(inChristmasSeason: Boolean = ChristmasSeason.isActive()): ColorTheme =
+    if (colorTheme == ColorTheme.CHRISTMAS && !inChristmasSeason) {
+        colorThemeBeforeChristmas ?: ColorTheme.SZFVBUSZ
+    } else {
+        colorTheme
+    }
 
 class UserPrefs(private val context: Context) {
     private val favStopsKey = stringSetPreferencesKey("favorite_stops")
@@ -62,6 +74,7 @@ class UserPrefs(private val context: Context) {
     private val intercityKey = booleanPreferencesKey("show_intercity")
     private val themeKey = stringPreferencesKey("theme_mode")
     private val colorThemeKey = stringPreferencesKey("color_theme")
+    private val colorThemeBeforeChristmasKey = stringPreferencesKey("color_theme_before_christmas")
     private val notifyKey = booleanPreferencesKey("notify_alerts")
     private val devModeKey = booleanPreferencesKey("dev_mode")
     private val seenAlertsKey = stringSetPreferencesKey("seen_alerts")
@@ -79,6 +92,7 @@ class UserPrefs(private val context: Context) {
             showIntercity = p[intercityKey] ?: false,
             themeMode = ThemeMode.entries.firstOrNull { it.name == p[themeKey] } ?: ThemeMode.SYSTEM,
             colorTheme = ColorTheme.entries.firstOrNull { it.name == p[colorThemeKey] } ?: ColorTheme.SZFVBUSZ,
+            colorThemeBeforeChristmas = ColorTheme.entries.firstOrNull { it.name == p[colorThemeBeforeChristmasKey] },
             notifyAlerts = p[notifyKey] ?: true,
             devMode = p[devModeKey] ?: false,
             hiddenNotices = p[hiddenNoticesKey].orEmpty(),
@@ -161,8 +175,15 @@ class UserPrefs(private val context: Context) {
         context.dataStore.edit { it[themeKey] = mode.name }
     }
 
+    /** A karácsonyi témára váltáskor megjegyzi az addigit, hogy a szezon végén arra álljon vissza. */
     suspend fun setColorTheme(theme: ColorTheme) {
-        context.dataStore.edit { it[colorThemeKey] = theme.name }
+        context.dataStore.edit { p ->
+            val current = p[colorThemeKey]
+            if (theme == ColorTheme.CHRISTMAS && current != null && current != ColorTheme.CHRISTMAS.name) {
+                p[colorThemeBeforeChristmasKey] = current
+            }
+            p[colorThemeKey] = theme.name
+        }
     }
 
     private suspend fun toggle(key: Preferences.Key<Set<String>>, value: String) {

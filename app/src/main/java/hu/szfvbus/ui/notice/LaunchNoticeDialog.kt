@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -46,7 +47,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import hu.szfvbus.data.ChristmasSeason
 import hu.szfvbus.data.model.LaunchNotice
+import hu.szfvbus.ui.theme.christmasRed
 import hu.szfvbus.ui.common.alertAccent
 import hu.szfvbus.ui.common.period
 import hu.szfvbus.util.LineNameComparator
@@ -103,6 +106,15 @@ private const val PAY_AND_GO_BODY =
         "átszállni nem lehet vele. Ellenőrzéskor azt a kártyát, telefont vagy órát kell felmutatnod, " +
         "amellyel fizettél.</p>"
 
+private const val CHRISTMAS_TITLE = "Megérkezett a karácsonyi téma"
+
+private const val CHRISTMAS_BODY =
+    "<p>December ${ChristmasSeason.LAST_DAY}-ig ünnepi színekben is használhatod az alkalmazást: " +
+        "<b>fenyőzöld és piros</b>, világos és sötét módban is.</p>" +
+        "<p>Bármikor visszaválthatsz a menü <b>Téma</b> pontjában. December ${ChristmasSeason.LAST_DAY}. után " +
+        "az alkalmazás magától visszaáll a korábbi színvilágra.</p>" +
+        "<p>Kellemes ünnepeket kívánunk! 🎄</p>"
+
 /** A MÁV-csoport Pay&GO tájékoztató oldala. */
 private const val PAY_AND_GO_URL = "https://www.mavcsoport.hu/payandgo"
 
@@ -136,6 +148,8 @@ fun LiveCoverageMark(onClick: () -> Unit, modifier: Modifier = Modifier) {
 /**
  * Teljes képernyős figyelmeztetés: ikon, cím, görgethető szöveg, alatta „Ne mutasd újra” és
  * „Rendben”. A [position] / [total] számláló több figyelmeztetésnél mutatja, hányadiknál tart a sor.
+ * Ha van [onAction], a fő gomb azt indítja (például átvált a karácsonyi témára), a „Rendben” helyén
+ * pedig „Most nem” áll.
  */
 @Composable
 fun LaunchNoticeDialog(
@@ -145,6 +159,7 @@ fun LaunchNoticeDialog(
     canHide: Boolean,
     onOk: () -> Unit,
     onHide: () -> Unit,
+    onAction: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.86f
@@ -158,6 +173,7 @@ fun LaunchNoticeDialog(
     val details: List<String>
     val url: String?
     var linkText = "Teljes hír megnyitása"
+    var actionText = ""
     when (notice) {
         LaunchNotice.LiveCoverage -> {
             icon = Icons.Default.PriorityHigh
@@ -194,6 +210,18 @@ fun LaunchNoticeDialog(
             details = emptyList()
             url = PAY_AND_GO_URL
             linkText = "Részletek a MÁV-csoport oldalán"
+        }
+        is LaunchNotice.Christmas -> {
+            icon = Icons.Default.Park
+            accent = christmasRed(dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f)
+            iconBackground = accent
+            iconTint = MaterialTheme.colorScheme.surfaceContainerHigh
+            kicker = "ÚJ: KARÁCSONYI TÉMA"
+            title = CHRISTMAS_TITLE
+            body = CHRISTMAS_BODY
+            details = emptyList()
+            url = null
+            actionText = "Átváltok a karácsonyi témára"
         }
         is LaunchNotice.TrafficChange -> {
             val alert = notice.alert
@@ -294,8 +322,18 @@ fun LaunchNoticeDialog(
                     }
                     Spacer(Modifier.height(10.dp))
                 }
-                Button(onClick = onOk, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                    Text("Rendben")
+                if (onAction != null) {
+                    OutlinedButton(onClick = onOk, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Text("Most nem")
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Button(onClick = onAction, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Text(actionText)
+                    }
+                } else {
+                    Button(onClick = onOk, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Text("Rendben")
+                    }
                 }
             }
         }

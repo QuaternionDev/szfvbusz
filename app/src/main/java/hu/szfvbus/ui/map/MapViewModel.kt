@@ -8,7 +8,9 @@ import hu.szfvbus.data.DevTools
 import hu.szfvbus.data.LocationFix
 import hu.szfvbus.data.LineColors
 import hu.szfvbus.data.Prefs
+import hu.szfvbus.data.ChristmasSeason
 import hu.szfvbus.data.ColorTheme
+import hu.szfvbus.data.effectiveColorTheme
 import hu.szfvbus.data.ThemeMode
 import hu.szfvbus.data.VehicleSimulator
 import hu.szfvbus.data.api.AppRelease
@@ -167,8 +169,12 @@ class MapViewModel(container: AppContainer) : ViewModel() {
 
     /** A még megjelenítendő indítási figyelmeztetések, sorrendben. */
     val launchNotices: StateFlow<List<LaunchNotice>> = combine(launchAlerts, prefs, closedNotices) { alerts, p, closed ->
-        noticeQueue(alerts.orEmpty(), p.hiddenNotices, closed)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, noticeQueue(emptyList(), prefs.value.hiddenNotices, emptySet()))
+        noticeQueue(alerts.orEmpty(), p.hiddenNotices, closed, christmasNotice(p))
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        noticeQueue(emptyList(), prefs.value.hiddenNotices, emptySet(), christmasNotice(prefs.value)),
+    )
 
     /** Hány figyelmeztetés zárult be eddig (a „2 / 8” számlálóhoz). */
     val closedNoticeCount: StateFlow<Int> = closedNotices.map { it.size }
@@ -213,6 +219,14 @@ class MapViewModel(container: AppContainer) : ViewModel() {
     init {
         loadNetwork()
         checkForUpdate()
+        // A szezon végén a karácsonyi téma helyett véglegesen a korábbi színvilág marad, hogy jövő
+        // decemberben ne kapcsoljon vissza magától.
+        viewModelScope.launch {
+            val p = userPrefs.prefs.first()
+            if (p.colorTheme == ColorTheme.CHRISTMAS && !ChristmasSeason.isActive()) {
+                userPrefs.setColorTheme(p.effectiveColorTheme())
+            }
+        }
         viewModelScope.launch {
             DevTools.state.map { it.simulateVehicles }.distinctUntilChanged().collect { on ->
                 if (!on) simulator.clear()
@@ -749,6 +763,19 @@ class MapViewModel(container: AppContainer) : ViewModel() {
         viewModelScope.launch { userPrefs.setDevMode(on) }
     }
 
+    /** A karácsonyi témáról szóló figyelmeztetés a szezonban; aki már azt használja, annak nem szól. */
+    private fun christmasNotice(p: Prefs): LaunchNotice.Christmas? {
+        val today = TimeUtil.today()
+        if (!ChristmasSeason.isActive(today) || p.colorTheme == ColorTheme.CHRISTMAS) return null
+        return LaunchNotice.Christmas(today.year)
+    }
+
+    /** „Átváltok”: bekapcsolja a karácsonyi témát, és a figyelmeztetés többé nem jelenik meg. */
+    fun acceptChristmasTheme(notice: LaunchNotice.Christmas) {
+        hideNotice(notice.id)
+        setColorTheme(ColorTheme.CHRISTMAS)
+    }
+
     /** „Rendben”: a figyelmeztetés a következő indításkor újra megjelenik. */
     fun closeNotice(id: String) {
         closedNotices.update { it + id }
@@ -758,7 +785,8 @@ class MapViewModel(container: AppContainer) : ViewModel() {
     fun hideNotice(id: String) {
         closedNotices.update { it + id }
         val current = (_alerts.value + launchAlerts.value.orEmpty()).map { it.id }.toSet() +
-            LaunchNotice.LiveCoverage.id + LaunchNotice.Unofficial.id + LaunchNotice.PayAndGo.id
+            LaunchNotice.LiveCoverage.id + LaunchNotice.Unofficial.id + LaunchNotice.PayAndGo.id +
+            LaunchNotice.Christmas(TimeUtil.today().year).id
         viewModelScope.launch { userPrefs.hideNotice(id, current) }
     }
 

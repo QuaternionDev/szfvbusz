@@ -23,6 +23,15 @@ sealed interface LaunchNotice {
         override val id = "pay-and-go"
     }
 
+    /**
+     * Decembertől elérhető a karácsonyi téma; szezononként egyszer jelenik meg, gombbal azonnal át lehet
+     * váltani rá. Az azonosítóban az év, így a következő karácsonykor újra szól.
+     */
+    data class Christmas(val year: Int) : LaunchNotice {
+        override val id get() = "christmas-$year"
+        override val showOnce get() = true
+    }
+
     data class TrafficChange(val alert: Alert) : LaunchNotice {
         override val id get() = alert.id
     }
@@ -30,11 +39,17 @@ sealed interface LaunchNotice {
 
 /**
  * A még megjelenítendő figyelmeztetések sorban: elsőként mindig az élő követésről szóló, utána (az első
- * indításkor) a nem hivatalos alkalmazásról szóló, majd a Pay&Go-ról szóló, végül a forgalmi változások.
- * Kimarad, amit a felhasználó elrejtett ([hidden]), vagy ebben a menetben már bezárt ([closed]).
+ * indításkor) a nem hivatalos alkalmazásról szóló, majd a Pay&Go-ról szóló, a karácsonyi időszakban a
+ * karácsonyi témáról szóló ([christmas]), végül a forgalmi változások. Kimarad, amit a felhasználó
+ * elrejtett ([hidden]), vagy ebben a menetben már bezárt ([closed]).
  */
-fun noticeQueue(alerts: List<Alert>, hidden: Set<String>, closed: Set<String>): List<LaunchNotice> =
-    (listOf(LaunchNotice.LiveCoverage, LaunchNotice.Unofficial, LaunchNotice.PayAndGo) +
+fun noticeQueue(
+    alerts: List<Alert>,
+    hidden: Set<String>,
+    closed: Set<String>,
+    christmas: LaunchNotice.Christmas? = null,
+): List<LaunchNotice> =
+    (listOfNotNull(LaunchNotice.LiveCoverage, LaunchNotice.Unofficial, LaunchNotice.PayAndGo, christmas) +
         alerts.map(LaunchNotice::TrafficChange))
         .distinctBy { it.id }
         .filter { it.id !in hidden && it.id !in closed }

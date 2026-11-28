@@ -72,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -86,7 +87,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import hu.szfvbus.BuildConfig
 import hu.szfvbus.R
+import hu.szfvbus.data.ChristmasSeason
 import hu.szfvbus.data.ColorTheme
+import hu.szfvbus.data.effectiveColorTheme
 import hu.szfvbus.data.ThemeMode
 import hu.szfvbus.ui.theme.previewColor
 import hu.szfvbus.data.model.GeoPoint
@@ -96,6 +99,8 @@ import hu.szfvbus.data.model.RidePhase
 import hu.szfvbus.data.model.Stop
 import hu.szfvbus.data.model.rideStatus
 import hu.szfvbus.ui.common.DebugBadge
+import hu.szfvbus.ui.common.SantaHat
+import hu.szfvbus.ui.common.isChristmasTheme
 import hu.szfvbus.ui.common.DebugRed
 import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.isDebugBuild
@@ -422,15 +427,22 @@ fun MapScreen(
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
                     )
-                    ColorTheme.entries.forEach { theme ->
+                    // A karácsonyi téma csak a szezonban választható.
+                    val christmas = ChristmasSeason.isActive()
+                    val selectedTheme = prefs.effectiveColorTheme(christmas)
+                    ColorTheme.entries.filter { it != ColorTheme.CHRISTMAS || christmas }.forEach { theme ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { vm.setColorTheme(theme) }
+                                .clickable {
+                                    vm.setColorTheme(theme)
+                                    // A karácsonyi témánál bezárul, hogy a hóesés látsszon.
+                                    if (theme == ColorTheme.CHRISTMAS) showTheme = false
+                                }
                                 .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(selected = prefs.colorTheme == theme, onClick = null)
+                            RadioButton(selected = selectedTheme == theme, onClick = null)
                             Spacer(Modifier.width(12.dp))
                             Box(
                                 Modifier
@@ -589,26 +601,32 @@ private fun TopBar(
     var menuOpen by remember { mutableStateOf(false) }
     Column(Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                shadowElevation = 4.dp,
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.weight(1f).height(52.dp).clickable(onClick = onSearch),
-            ) {
-                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Search, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        "Megálló vagy vonal keresése",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (isDebugBuild) {
-                        Spacer(Modifier.width(8.dp))
-                        DebugBadge()
+            Box(Modifier.weight(1f)) {
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    shadowElevation = 4.dp,
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth().height(52.dp).clickable(onClick = onSearch),
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Search, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            "Megálló vagy vonal keresése",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (isDebugBuild) {
+                            Spacer(Modifier.width(8.dp))
+                            DebugBadge()
+                        }
                     }
+                }
+                // Karácsonyi témában mikulássapka ül a keresősáv bal sarkán.
+                if (isChristmasTheme) {
+                    SantaHat(Modifier.offset(x = (-2).dp, y = (-15).dp).rotate(-18f).size(width = 30.dp, height = 27.dp))
                 }
             }
             Spacer(Modifier.width(8.dp))

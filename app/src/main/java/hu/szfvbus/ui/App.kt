@@ -21,7 +21,9 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,7 +49,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import hu.szfvbus.SzfvBusApp
+import hu.szfvbus.data.ColorTheme
 import hu.szfvbus.data.ThemeMode
+import hu.szfvbus.data.effectiveColorTheme
 import hu.szfvbus.data.model.Departure
 import hu.szfvbus.data.model.LaunchNotice
 import hu.szfvbus.notify.AlertCheckWorker
@@ -56,6 +60,8 @@ import hu.szfvbus.ui.alerts.AlertsScreen
 import hu.szfvbus.ui.changelog.ChangelogScreen
 import hu.szfvbus.ui.common.DebugRibbon
 import hu.szfvbus.ui.common.Load
+import hu.szfvbus.ui.common.Snowfall
+import hu.szfvbus.ui.common.isChristmasTheme
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.ui.dev.DevScreen
 import hu.szfvbus.ui.favorites.FavoritesScreen
@@ -72,6 +78,7 @@ import hu.szfvbus.ui.planner.PlannerViewModel
 import hu.szfvbus.ui.search.SearchPurpose
 import hu.szfvbus.ui.search.SearchScreen
 import hu.szfvbus.ui.theme.SzfvBusTheme
+import hu.szfvbus.ui.theme.christmasNavContainer
 import hu.szfvbus.ui.timetable.TimetableScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -118,7 +125,16 @@ fun SzfvBusAppUi(openAlertsRequests: StateFlow<Int> = MutableStateFlow(0)) {
             }
         }
     }
-    SzfvBusTheme(darkTheme, appPrefs.colorTheme) {
+    val colorTheme = appPrefs.effectiveColorTheme()
+    // Hóesés, amikor a karácsonyi téma bekerül: indításkor (a beállítások betöltésekor) és átváltáskor.
+    // Az előző téma elfordításkor is megmarad, így attól nem esik újra.
+    var snowTrigger by remember { mutableIntStateOf(0) }
+    var lastColorTheme by rememberSaveable { mutableStateOf<ColorTheme?>(null) }
+    LaunchedEffect(colorTheme) {
+        if (colorTheme == ColorTheme.CHRISTMAS && lastColorTheme != ColorTheme.CHRISTMAS) snowTrigger++
+        lastColorTheme = colorTheme
+    }
+    SzfvBusTheme(darkTheme, colorTheme) {
         val context = LocalContext.current
         val container = (context.applicationContext as SzfvBusApp).container
         val plannerVm: PlannerViewModel = viewModel(factory = appViewModelFactory { PlannerViewModel(it) })
@@ -208,7 +224,20 @@ fun SzfvBusAppUi(openAlertsRequests: StateFlow<Int> = MutableStateFlow(0)) {
             contentWindowInsets = WindowInsets(0),
             bottomBar = {
                 // Utazás közben a térkép a teljes képernyőt kapja, mint egy navigációs alkalmazásban.
-                if (!(riding && tab == Tab.MAP && overlays.isEmpty())) NavigationBar {
+                // Karácsonyi témában a sáv fenyőzöld, a kijelölt fül piros.
+                val christmas = isChristmasTheme
+                val itemColors = if (christmas) {
+                    NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        selectedTextColor = MaterialTheme.colorScheme.secondary,
+                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                    )
+                } else {
+                    NavigationBarItemDefaults.colors()
+                }
+                if (!(riding && tab == Tab.MAP && overlays.isEmpty())) NavigationBar(
+                    containerColor = if (christmas) christmasNavContainer(darkTheme) else NavigationBarDefaults.containerColor,
+                ) {
                     Tab.entries.forEach { t ->
                         NavigationBarItem(
                             selected = tab == t && overlays.isEmpty(),
@@ -218,6 +247,7 @@ fun SzfvBusAppUi(openAlertsRequests: StateFlow<Int> = MutableStateFlow(0)) {
                             },
                             icon = { Icon(t.icon, contentDescription = null) },
                             label = { Text(t.label, maxLines = 1) },
+                            colors = itemColors,
                         )
                     }
                 }
@@ -342,6 +372,8 @@ fun SzfvBusAppUi(openAlertsRequests: StateFlow<Int> = MutableStateFlow(0)) {
             }
         }
 
+        Snowfall(snowTrigger)
+
         // A debug buildet minden oldalon jelöli; a párbeszédablakok saját ablakban, fölötte nyílnak.
         DebugRibbon()
 
@@ -370,6 +402,7 @@ fun SzfvBusAppUi(openAlertsRequests: StateFlow<Int> = MutableStateFlow(0)) {
                     canHide = !queued.showOnce,
                     onOk = { if (queued.showOnce) mapVm.hideNotice(queued.id) else mapVm.closeNotice(queued.id) },
                     onHide = { mapVm.hideNotice(queued.id) },
+                    onAction = (queued as? LaunchNotice.Christmas)?.let { notice -> { mapVm.acceptChristmasTheme(notice) } },
                 )
             }
             pendingUpdate != null -> UpdateDialog(
