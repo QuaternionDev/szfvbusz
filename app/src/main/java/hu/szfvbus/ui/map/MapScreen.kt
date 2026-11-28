@@ -240,6 +240,12 @@ fun MapScreen(
         val shownVehicles = remember(vehicles, selection) {
             when (val sel = selection) {
                 is Selection.Line -> vehicles.filter { it.routeId == sel.routeId }
+                // Tervezett útvonalnál csak az útvonal járatain közlekedő buszok látszanak, a többi
+                // eltakarná a vonalat és a megállókat.
+                is Selection.Route -> {
+                    val tripIds = sel.itinerary.transitLegs.mapNotNullTo(HashSet()) { it.tripId }
+                    vehicles.filter { it.tripId in tripIds }
+                }
                 else -> vehicles
             }
         }
