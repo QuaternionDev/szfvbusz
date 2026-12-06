@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mint az alkalmazás BÉTA jelvénye (BetaBadge). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_beta_background" />
+    <corners android:radius="999dp" />
+</shape>

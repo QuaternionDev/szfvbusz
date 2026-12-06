@@ -1,7 +1,12 @@
 package hu.szfvbus.ui.favorites
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,13 +26,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,6 +53,7 @@ import hu.szfvbus.data.model.Departure
 import hu.szfvbus.data.model.Line
 import hu.szfvbus.data.model.DirectionGroup
 import hu.szfvbus.data.model.directionGroups
+import hu.szfvbus.ui.common.BetaBadge
 import hu.szfvbus.ui.common.DepartureRow
 import hu.szfvbus.ui.common.DirectionHeader
 import hu.szfvbus.ui.common.EmptyBox
@@ -51,6 +63,7 @@ import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.SectionHeader
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.ui.common.rememberNow
+import hu.szfvbus.widget.FavoritesWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -211,7 +224,10 @@ fun FavoritesScreen(
                     )
                 }
             }
-            if (stops.isNotEmpty()) item { SectionHeader("Megállók") }
+            if (stops.isNotEmpty()) {
+                item(key = "widget") { WidgetHint() }
+                item { SectionHeader("Megállók") }
+            }
             items(stops, key = { it.key }) { fav ->
                 if (fav.directionId != null) {
                     FavoriteDirectionCard(
@@ -359,6 +375,56 @@ private fun FavoriteDirectionCard(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Ajánló a kedvencek widgetjéhez (BÉTA), amíg nincs kitéve. Ahol az indító engedi, egy gombbal ki is tehető,
+ * máshol a kezdőképernyő widgetmenüjére utal.
+ */
+@Composable
+private fun WidgetHint() {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var placed by remember { mutableStateOf(FavoritesWidget.widgetIds(context).isNotEmpty()) }
+    // Visszatérve (például a kitétel után) újra megnézi.
+    LaunchedEffect(Unit) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            placed = FavoritesWidget.widgetIds(context).isNotEmpty()
+        }
+    }
+    if (placed) return
+    val manager = AppWidgetManager.getInstance(context)
+    val canPin = manager.isRequestPinAppWidgetSupported
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Widgets, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Kedvencek a kezdőképernyőn", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(8.dp))
+                BetaBadge()
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (canPin) {
+                    "Widgettel az alkalmazás megnyitása nélkül is látod a kedvenc megállóid következő indulásait."
+                } else {
+                    "Widgettel az alkalmazás megnyitása nélkül is látod a kedvenc megállóid következő indulásait. " +
+                        "Nyomd hosszan a kezdőképernyőt, és a Widgetek között keresd a SzfvBuszt."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (canPin) {
+                TextButton(
+                    onClick = { manager.requestPinAppWidget(ComponentName(context, FavoritesWidget::class.java), null, null) },
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text("Widget hozzáadása") }
             }
         }
     }

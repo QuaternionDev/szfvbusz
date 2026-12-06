@@ -3,4 +3,13 @@
     <color name="ic_launcher_background">#0D5C91</color>
     <!-- A karácsonyi téma fenyőzöldje. -->
     <color name="ic_launcher_christmas_background">#1E5A32</color>
+
+    <!-- A kedvencek widget színei (sötét módban a values-night változat). -->
+    <color name="widget_background">#FDFCFF</color>
+    <color name="widget_text">#1A1C1E</color>
+    <color name="widget_muted">#5F6368</color>
+    <color name="widget_accent">#0D5C91</color>
+    <color name="widget_realtime">#2E7D32</color>
+    <color name="widget_beta_background">#FFE08A</color>
+    <color name="widget_beta_text">#241A00</color>
 </resources>

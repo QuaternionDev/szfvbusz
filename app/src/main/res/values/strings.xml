@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">SzfvBusz</string>
+    <string name="widget_favorites_label">Kedvenc megállók (BÉTA)</string>
+    <string name="widget_favorites_description">Kedvenc megállóid következő indulásai</string>
 </resources>

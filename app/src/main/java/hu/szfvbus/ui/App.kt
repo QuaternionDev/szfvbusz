@@ -100,12 +100,18 @@ sealed interface Overlay {
     data object Changelog : Overlay
 }
 
+/** Egy megálló megnyitása kívülről (a widgetről); a [stopId] peron iránya kerül előre. */
+data class StopRequest(val name: String, val stopId: String?)
+
 /**
  * A térkép minden fül alatt megmarad, így megtartja a kameraállását és a betöltött csempéket;
  * a többi fül és a ráhelyezett oldalak fölé rajzolódnak.
  */
 @Composable
-fun SzfvBusAppUi(openAlertsRequests: StateFlow<Int> = MutableStateFlow(0)) {
+fun SzfvBusAppUi(
+    openAlertsRequests: StateFlow<Int> = MutableStateFlow(0),
+    openStopRequests: MutableStateFlow<StopRequest?> = MutableStateFlow(null),
+) {
     val mapVm: MapViewModel = viewModel(factory = appViewModelFactory { MapViewModel(it) })
     val appPrefs = mapVm.prefs.collectAsStateWithLifecycle().value
     val themeMode = appPrefs.themeMode
@@ -202,6 +208,17 @@ fun SzfvBusAppUi(openAlertsRequests: StateFlow<Int> = MutableStateFlow(0)) {
                 overlays.clear()
                 overlays += Overlay.Alerts
             }
+        }
+
+        // A widgetről választott megálló a térképen nyílik meg, amint a megállók betöltődtek.
+        val openStop by openStopRequests.collectAsStateWithLifecycle()
+        val networkReady = network is Load.Success
+        LaunchedEffect(openStop, networkReady) {
+            val request = openStop ?: return@LaunchedEffect
+            if (!networkReady) return@LaunchedEffect
+            // Utazás közben a widget nem szakítja meg a navigációt.
+            if (mapVm.selection.value !is Selection.Ride) openStopGroup(request.name, request.stopId)
+            openStopRequests.value = null
         }
 
         // Android 13-tól az alkalmazásnak engedélyt kell kérnie az értesítéshez; induláskor egyszer kérjük,

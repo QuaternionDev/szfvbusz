@@ -1,3 +1,11 @@
 <resources>
     <color name="window_background">#111418</color>
+
+    <color name="widget_background">#1D2024</color>
+    <color name="widget_text">#E2E2E6</color>
+    <color name="widget_muted">#9AA0A6</color>
+    <color name="widget_accent">#9CCBFF</color>
+    <color name="widget_realtime">#81C784</color>
+    <color name="widget_beta_background">#574500</color>
+    <color name="widget_beta_text">#FFE08A</color>
 </resources>
