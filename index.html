@@ -9,6 +9,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Lexend:wght@600;700&display=swap" rel="stylesheet">
+<script>
+  // Karácsonyi díszek december 1. és 28. között, mint az appban; a ?xmas paraméterrel bármikor megnézhető.
+  (function () {
+    var d = new Date();
+    if ((d.getMonth() === 11 && d.getDate() <= 28) || /[?&]xmas\b/.test(location.search)) {
+      document.documentElement.classList.add("xmas");
+    }
+  })();
+</script>
 <style>
   :root {
     --bg: #0a1220;
@@ -177,16 +186,95 @@
     color: var(--faint); font-size: 13px; line-height: 1.5; text-align: center;
   }
   footer a { color: var(--muted); }
+
+  /* Karácsonyi díszítés: csak a .xmas osztállyal látszik, a kék arculat megmarad. */
+  .xmas-only { display: none; }
+  .xmas body {
+    background:
+      radial-gradient(900px 420px at 12% -8%, rgba(46, 125, 50, .22) 0%, transparent 70%),
+      radial-gradient(900px 420px at 88% -8%, rgba(198, 40, 40, .18) 0%, transparent 70%),
+      radial-gradient(1200px 600px at 50% -10%, #13274a 0%, var(--bg) 60%);
+  }
+  .xmas .download-btn {
+    background: #c62828; color: #fff;
+    box-shadow: 0 10px 30px -10px rgba(229, 57, 53, .75);
+  }
+  .xmas .download-btn:hover { background: #e53935; }
+  .xmas .download-btn:focus-visible { outline-color: #ffb3af; }
+
+  /* Mikulássapka a logón, ugyanaz a forma, mint az app keresősávján. */
+  .hero .logo { position: relative; display: inline-block; }
+  .hero .logo .hat {
+    position: absolute; left: -10px; top: -17px;
+    width: 40px; height: 34px;
+    transform: rotate(-18deg);
+  }
+  .xmas .hero .logo .hat { display: block; }
+  .greeting {
+    margin: 14px 0 0 6px;
+    padding: 4px 12px; border-radius: 999px;
+    background: #12351f; color: #8fd6a0;
+    font-size: 13px; font-weight: 700;
+  }
+  .xmas .greeting { display: inline-block; }
+
+  /* Égősor az oldal tetején, lassan pislákoló izzókkal. */
+  .lights {
+    position: absolute; top: 0; left: 0; right: 0; height: 34px;
+    justify-content: space-around; overflow: hidden; pointer-events: none;
+  }
+  .xmas .lights { display: flex; }
+  .lights::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 6px;
+    border-top: 2px solid #2a3b5c;
+  }
+  .lights i {
+    position: relative; top: 9px;
+    width: 9px; height: 14px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: var(--c); box-shadow: 0 2px 12px 2px var(--c);
+    animation: twinkle 2.4s ease-in-out infinite;
+  }
+  .lights i::before {
+    content: ""; position: absolute; top: -4px; left: 2px; width: 5px; height: 5px;
+    border-radius: 1px; background: #3a4b6a;
+  }
+  .lights i:nth-child(4n+1) { --c: #ff5252; animation-delay: 0s; }
+  .lights i:nth-child(4n+2) { --c: #ffd54f; animation-delay: .6s; }
+  .lights i:nth-child(4n+3) { --c: #69f0ae; animation-delay: 1.2s; }
+  .lights i:nth-child(4n+4) { --c: #82b1ff; animation-delay: 1.8s; }
+  .lights i:nth-child(odd) { top: 13px; }
+  @keyframes twinkle { 50% { opacity: .35; box-shadow: 0 2px 6px 0 var(--c); } }
+
+  /* Finom hóesés a tartalom mögött. */
+  .snow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .xmas .snow { display: block; }
+  .snow span {
+    position: absolute; top: -12px; border-radius: 50%; background: #fff;
+    animation: fall linear infinite;
+  }
+  @keyframes fall { to { transform: translate(var(--drift), 105vh); } }
+  @media (prefers-reduced-motion: reduce) {
+    .xmas .snow { display: none; }
+    .lights i { animation: none; }
+  }
 </style>
 </head>
 <body>
 
+<div class="lights xmas-only" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="snow xmas-only" aria-hidden="true"></div>
+
 <header class="hero">
-  <div class="logo">🚌</div>
+  <div class="logo">🚌<svg class="hat xmas-only" viewBox="0 0 42 36" aria-hidden="true">
+    <path d="M5 29Q7 6 22 3Q35 1 37 19Q33 13 28 15Q30 22 32 28Z" fill="#D32F2F"/>
+    <path d="M5 29Q7 6 22 3Q16 9 15 28Z" fill="#B71C1C" fill-opacity=".45"/>
+    <rect x="2" y="26" width="33" height="7.5" rx="3.75" fill="#fff" stroke="#D0D0D0" stroke-width=".6"/>
+    <circle cx="37" cy="20" r="4.2" fill="#fff" stroke="#D0D0D0" stroke-width=".6"/>
+  </svg></div>
   <h1>SzfvBusz</h1>
   <p>Android alkalmazás Székesfehérvár helyi buszközlekedéséhez: térkép, indulások, menetrendek és útvonaltervezés.</p>
   <p>Még dolgozunk rajta, de az app már kint van. <strong>Teszteld velünk te is!</strong></p>
-  <span class="badge">FEJLESZTÉS ALATT</span>
+  <span class="badge">FEJLESZTÉS ALATT</span><span class="greeting xmas-only">🎄 Kellemes ünnepeket!</span>
   <div class="cta">
     <a class="download-btn" href="#download">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1zM5 20a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1z"/></svg>
@@ -312,6 +400,20 @@
       if (apk) document.getElementById("apk-universal").href = apk.browser_download_url;
     })
     .catch(() => {});
+
+  // Hópelyhek véletlen helyen, méretben és tempóban; a negatív késleltetéstől már betöltéskor hullanak.
+  if (document.documentElement.classList.contains("xmas")) {
+    const snow = document.querySelector(".snow");
+    for (let i = 0; i < 40; i++) {
+      const flake = document.createElement("span");
+      const size = 2 + Math.random() * 4;
+      const duration = 10 + Math.random() * 12;
+      flake.style.cssText =
+        `left:${Math.random() * 100}%;width:${size}px;height:${size}px;opacity:${.25 + Math.random() * .5};` +
+        `--drift:${Math.round(Math.random() * 80 - 40)}px;animation-duration:${duration}s;animation-delay:${-Math.random() * duration}s`;
+      snow.appendChild(flake);
+    }
+  }
 
   // A funkciók görgetéskor úsznak be; régi böngészőben azonnal látszanak.
   const reveals = document.querySelectorAll(".reveal");
