@@ -73,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -229,8 +230,13 @@ fun MapScreen(
         )
         // A navigációs nézetben az utas a képernyő alsó részén van, előtte látszik az út.
         val navigationTopPx by rememberUpdatedState((screenHeightPx * 0.6f).roundToInt())
-        // Az utazási kártya magasabb a keresősávnál.
-        val fitTopPx by rememberUpdatedState(if (riding) statusBarTop + with(density) { 190.dp.roundToPx() } else topBarPx)
+        // Az utazási kártya magasabb a keresősávnál; a valódi magassága a kirajzolás után derül ki.
+        var rideBannerPx by remember { mutableIntStateOf(0) }
+        val rideTopPx = rideBannerPx.takeIf { it > 0 } ?: (statusBarTop + with(density) { 190.dp.roundToPx() })
+        val fitTopPx by rememberUpdatedState(if (riding) rideTopPx else topBarPx)
+        // A navigációs járműkövetésnél a busz a kártya és az alsó sáv közötti rész közepén van.
+        val followTopPx by rememberUpdatedState(if (riding) rideTopPx else 0)
+        LaunchedEffect(controller, rideTopPx) { controller?.updateNavigationTopPadding(rideTopPx) }
 
         // A térkép eseményeinek bekötése a nézetmodellbe.
         LaunchedEffect(controller) {
@@ -276,7 +282,12 @@ fun MapScreen(
                 when (cmd) {
                     is CameraCommand.Center -> c.moveTo(cmd.point, cmd.zoom, cameraPaddingPx)
                     is CameraCommand.Fit -> c.fit(cmd.points, cameraPaddingPx, fitTopPx)
-                    is CameraCommand.Follow -> c.follow(cmd.vehicleId, cameraPaddingPx, cmd.navigation)
+                    is CameraCommand.Follow -> c.follow(
+                        cmd.vehicleId,
+                        cameraPaddingPx,
+                        cmd.navigation,
+                        if (cmd.navigation) followTopPx else 0,
+                    )
                     CameraCommand.FollowLocation -> c.followLocation(cameraPaddingPx, navigationTopPx)
                     CameraCommand.ResetTilt -> c.resetTilt()
                 }
@@ -326,7 +337,7 @@ fun MapScreen(
                 )
 
                 if (riding) {
-                    if (rideInfo != null) RideBanner(rideInfo, now)
+                    if (rideInfo != null) RideBanner(rideInfo, now, Modifier.onSizeChanged { rideBannerPx = it.height })
                 } else {
                     TopBar(
                         showIntercity = prefs.showIntercity,

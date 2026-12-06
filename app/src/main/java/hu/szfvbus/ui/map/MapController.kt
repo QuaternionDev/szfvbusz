@@ -130,6 +130,8 @@ class MapController(
     private var vehicleColors: Map<String, Int> = emptyMap()
     private var selectedVehicleId: String? = null
     private var followVehicleId: String? = null
+    /** Navigációs nézetben követi-e a járművet (utazás közben, felszállás előtt). */
+    private var followNavigation = false
     private var followPaddingBottom = 0.0
     /** Amíg a kamera egy újonnan követett járműhöz repül, a képkocka-frissítések nem szakíthatják meg. */
     private var followAnimating = false
@@ -621,6 +623,7 @@ class MapController(
      */
     fun followLocation(bottomPaddingPx: Int, topPaddingPx: Int) {
         followVehicleId = null
+        followNavigation = false
         pendingFollowNavigation = null
         followUser = true
         followPaddingBottom = bottomPaddingPx.toDouble()
@@ -671,7 +674,7 @@ class MapController(
         pendingFollowNavigation?.let { navigation ->
             val id = followVehicleId?.takeIf { it in starts } ?: return@let
             displayed[id] = starts.getValue(id)
-            follow(id, followPaddingBottom.toInt(), navigation)
+            follow(id, followPaddingBottom.toInt(), navigation, followPaddingTop.toInt())
         }
         if (!moved) {
             renderFrame(starts, 1f)
@@ -716,7 +719,7 @@ class MapController(
                 CameraUpdateFactory.newCameraPosition(
                     CameraPosition.Builder(map.cameraPosition)
                         .target(LatLng(f.lat, f.lon))
-                        .padding(0.0, 0.0, 0.0, followPaddingBottom)
+                        .padding(0.0, followPaddingTop, 0.0, followPaddingBottom)
                         .build(),
                 ),
             )
@@ -732,13 +735,16 @@ class MapController(
 
     /**
      * A kamerát a mozgó járművön tartja; null esetén leáll a követés.
-     * [navigation] módban a térkép megdől és ráközelít, mint egy navigációs alkalmazásban.
+     * [navigation] módban a térkép megdől és ráközelít, mint egy navigációs alkalmazásban. A jármű a felső
+     * [topPaddingPx] és az alsó [bottomPaddingPx] közötti, szabadon látszó rész közepén marad.
      */
-    fun follow(vehicleId: String?, bottomPaddingPx: Int, navigation: Boolean = false) {
+    fun follow(vehicleId: String?, bottomPaddingPx: Int, navigation: Boolean = false, topPaddingPx: Int = 0) {
         followUser = false
         pendingUserFollow = false
         followVehicleId = vehicleId
+        followNavigation = navigation && vehicleId != null
         followPaddingBottom = bottomPaddingPx.toDouble()
+        followPaddingTop = topPaddingPx.toDouble()
         val frame = vehicleId?.let { displayed[it] }
         pendingFollowNavigation = if (frame == null && vehicleId != null) navigation else null
         if (frame == null) return
@@ -749,12 +755,21 @@ class MapController(
                     .target(LatLng(frame.lat, frame.lon))
                     .zoom(if (navigation) NAVIGATION_ZOOM else maxOf(map.cameraPosition.zoom, 15.0))
                     .tilt(if (navigation) NAVIGATION_TILT else map.cameraPosition.tilt)
-                    .padding(0.0, 0.0, 0.0, followPaddingBottom)
+                    .padding(0.0, followPaddingTop, 0.0, followPaddingBottom)
                     .build(),
             ),
             600,
             followCallback,
         )
+    }
+
+    /**
+     * Navigációs járműkövetés közben a felső kártya magassága változhat (például felszálláskor); a busz
+     * ilyenkor is a szabad rész közepén marad.
+     */
+    fun updateNavigationTopPadding(topPaddingPx: Int) {
+        if (!followNavigation || followVehicleId == null) return
+        followPaddingTop = topPaddingPx.toDouble()
     }
 
     /** Vissza a lapos, északra tájolt térképre egy utazás után. */
