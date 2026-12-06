@@ -53,6 +53,32 @@ private fun fixed(text: String) = Change(ChangeKind.FIXED, text)
 /** Az eddigi összes verzió, a legújabb elöl. Az első mindig az éppen készülő verzió. */
 val RELEASES = listOf(
     Release(
+        "0.6.2",
+        title = "Adventi frissítés #2 🕯️",
+        changes = listOf(
+            new(
+                "Karácsonyi alkalmazásikon: mikulássapkás busz fenyőzöldben. A Téma menüben választható a sima " +
+                    "ikon helyett december 1. és 28. között, utána magától visszaáll a sima ikon.",
+            ),
+            new(
+                "Kedvenc megállók widget (BÉTA): a kezdőképernyőn is látod a kedvenc megállóid következő " +
+                    "indulásait. Egy megállóra koppintva megnyílik az alkalmazásban. A Kedvencek fülről egy " +
+                    "gombbal ki is teheted.",
+            ),
+            improved(
+                "Ha kiválasztasz egy járatot, a térképen csak az ő busza látszik, így könnyebb követni.",
+            ),
+            fixed(
+                "Felszállok: amíg a buszra vársz, a követett busz a képernyő szabadon látható részének közepén " +
+                    "marad, nem csúszik a felső kártya alá.",
+            ),
+            fixed(
+                "Érthetőbb hibaüzenetek: az angol rendszerüzenetek helyett magyarul látszik, mi a baj, " +
+                    "például ha nincs internetkapcsolat, vagy a MÁV szervere nem válaszol.",
+            ),
+        ),
+    ),
+    Release(
         "0.6.1",
         title = "Adventi frissítés #1 🕯️",
         changes = listOf(
