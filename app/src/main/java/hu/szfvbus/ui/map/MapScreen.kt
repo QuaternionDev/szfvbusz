@@ -245,7 +245,12 @@ fun MapScreen(
             val net = (network as? Load.Success)?.data ?: return@LaunchedEffect
             controller?.setStops(net.stops.values)
         }
-        val shownVehicles = remember(vehicles, selection) {
+        val selectedVehicleId = when (val sel = selection) {
+            is Selection.Trip -> vm.findVehicle(sel)?.id
+            is Selection.Ride -> vm.findVehicle(sel.tripId, sel.vehicleId)?.id
+            else -> null
+        }
+        val shownVehicles = remember(vehicles, selection, selectedVehicleId) {
             when (val sel = selection) {
                 is Selection.Line -> vehicles.filter { it.routeId == sel.routeId }
                 // Tervezett útvonalnál csak az útvonal járatain közlekedő buszok látszanak, a többi
@@ -254,13 +259,11 @@ fun MapScreen(
                     val tripIds = sel.itinerary.transitLegs.mapNotNullTo(HashSet()) { it.tripId }
                     vehicles.filter { it.tripId in tripIds }
                 }
+                // Egy járatnál (és utazás közben) csak a saját busza látszik, hogy könnyű legyen követni;
+                // ha a busz nem látszik élőben, egy sem.
+                is Selection.Trip, is Selection.Ride -> vehicles.filter { it.id == selectedVehicleId }
                 else -> vehicles
             }
-        }
-        val selectedVehicleId = when (val sel = selection) {
-            is Selection.Trip -> vm.findVehicle(sel)?.id
-            is Selection.Ride -> vm.findVehicle(sel.tripId, sel.vehicleId)?.id
-            else -> null
         }
         LaunchedEffect(controller, shownVehicles, selectedVehicleId) {
             controller?.setVehicles(shownVehicles, vehicleColors(shownVehicles), selectedVehicleId)
