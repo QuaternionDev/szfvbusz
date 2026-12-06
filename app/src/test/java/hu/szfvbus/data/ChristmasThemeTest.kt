@@ -32,6 +32,28 @@ class ChristmasThemeTest {
     }
 
     @Test
+    fun christmasIconIsOnlyAvailableInTheSeason() {
+        assertEquals(listOf(AppIcon.STANDARD, AppIcon.CHRISTMAS), AppIcon.available(debug = false, inChristmasSeason = true))
+        assertEquals(listOf(AppIcon.STANDARD), AppIcon.available(debug = false, inChristmasSeason = false))
+        // A debug buildben a debug ikon is választható, és az az alapértelmezett.
+        assertEquals(
+            listOf(AppIcon.STANDARD, AppIcon.CHRISTMAS, AppIcon.DEBUG),
+            AppIcon.available(debug = true, inChristmasSeason = true),
+        )
+        assertEquals(AppIcon.DEBUG, Prefs().effectiveAppIcon(debug = true, inChristmasSeason = true))
+    }
+
+    @Test
+    fun christmasIconFallsBackOutsideTheSeason() {
+        val p = Prefs(appIcon = AppIcon.CHRISTMAS)
+        assertEquals(AppIcon.CHRISTMAS, p.effectiveAppIcon(debug = false, inChristmasSeason = true))
+        assertEquals(AppIcon.STANDARD, p.effectiveAppIcon(debug = false, inChristmasSeason = false))
+        assertEquals(AppIcon.DEBUG, p.effectiveAppIcon(debug = true, inChristmasSeason = false))
+        // A debug ikon a kiadott verzióban nem létezik.
+        assertEquals(AppIcon.STANDARD, Prefs(appIcon = AppIcon.DEBUG).effectiveAppIcon(debug = false, inChristmasSeason = true))
+    }
+
+    @Test
     fun christmasNoticeIsShownOncePerYearAfterPayAndGo() {
         val notice = LaunchNotice.Christmas(2026)
         assertEquals("christmas-2026", notice.id)

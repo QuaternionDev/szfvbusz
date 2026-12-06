@@ -10,6 +10,9 @@ import hu.szfvbus.data.api.MavinformClient
 import hu.szfvbus.data.api.OtpClient
 import hu.szfvbus.data.api.UpdateClient
 import hu.szfvbus.notify.AlertCheckWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.json.Json
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -44,6 +47,9 @@ class AppContainer(context: Context) {
     val prefs = UserPrefs(context)
     val location = LocationRepository(context)
     val updates = UpdateClient(http, json)
+
+    /** Rövid háttérmunkákhoz, amelyeknek egy képernyő bezárása után is be kell fejeződniük. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }
 
 class SzfvBusApp : Application() {

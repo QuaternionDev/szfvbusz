@@ -39,6 +39,8 @@ data class Prefs(
     val skippedVersion: String? = null,
     /** A Közelben fül keresési sugara méterben, a [NEARBY_RADII] egyike. */
     val nearbyRadiusM: Int = DEFAULT_NEARBY_RADIUS,
+    /** A választott indítóikon; null esetén a build alapértelmezettje (lásd [AppIcon.default]). */
+    val appIcon: AppIcon? = null,
 )
 
 /** A Közelben fülön választható keresési sugarak méterben. */
@@ -58,6 +60,30 @@ enum class ColorTheme(val label: String, val description: String) {
     /** Csak a karácsonyi időszakban választható (lásd [ChristmasSeason]). */
     CHRISTMAS("Karácsonyi", "Fenyőzöld és piros, a karácsonyi hangulatért"),
 }
+
+/** Az alkalmazás indítóikonja. A karácsonyi csak a szezonban, a debug csak a debug buildben választható. */
+enum class AppIcon(val label: String, val description: String) {
+    STANDARD("Sima", "A megszokott kék busz"),
+    CHRISTMAS("Karácsonyi", "Busz mikulássapkában, december 28-áig"),
+    DEBUG("Debug", "A fejlesztői build szürke ikonja"),
+    ;
+
+    companion object {
+        fun default(debug: Boolean): AppIcon = if (debug) DEBUG else STANDARD
+
+        fun available(debug: Boolean, inChristmasSeason: Boolean): List<AppIcon> = entries.filter {
+            when (it) {
+                STANDARD -> true
+                CHRISTMAS -> inChristmasSeason
+                DEBUG -> debug
+            }
+        }
+    }
+}
+
+/** A ténylegesen használt indítóikon: a szezonon kívül a karácsonyi helyett az alapértelmezett. */
+fun Prefs.effectiveAppIcon(debug: Boolean, inChristmasSeason: Boolean = ChristmasSeason.isActive()): AppIcon =
+    appIcon?.takeIf { it in AppIcon.available(debug, inChristmasSeason) } ?: AppIcon.default(debug)
 
 /** A ténylegesen használt színvilág: a karácsonyi téma a szezonon kívül a korábbira vált. */
 fun Prefs.effectiveColorTheme(inChristmasSeason: Boolean = ChristmasSeason.isActive()): ColorTheme =
@@ -83,6 +109,7 @@ class UserPrefs(private val context: Context) {
     private val skippedVersionKey = stringPreferencesKey("skipped_version")
     private val lastUpdateCheckKey = longPreferencesKey("last_update_check")
     private val nearbyRadiusKey = intPreferencesKey("nearby_radius")
+    private val appIconKey = stringPreferencesKey("app_icon")
 
     val prefs: Flow<Prefs> = context.dataStore.data.map { p ->
         Prefs(
@@ -99,6 +126,7 @@ class UserPrefs(private val context: Context) {
             checkUpdates = p[checkUpdatesKey] ?: true,
             skippedVersion = p[skippedVersionKey],
             nearbyRadiusM = p[nearbyRadiusKey]?.takeIf { it in NEARBY_RADII } ?: DEFAULT_NEARBY_RADIUS,
+            appIcon = AppIcon.entries.firstOrNull { it.name == p[appIconKey] },
         )
     }
 
@@ -145,6 +173,10 @@ class UserPrefs(private val context: Context) {
 
     suspend fun setNearbyRadius(meters: Int) {
         context.dataStore.edit { it[nearbyRadiusKey] = meters }
+    }
+
+    suspend fun setAppIcon(icon: AppIcon?) {
+        context.dataStore.edit { if (icon == null) it.remove(appIconKey) else it[appIconKey] = icon.name }
     }
 
     suspend fun setDevMode(value: Boolean) {

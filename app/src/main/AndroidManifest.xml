@@ -11,21 +11,45 @@
     <application
         android:name=".SzfvBusApp"
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:icon="${appIcon}"
+        android:roundIcon="${appIcon}"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.SzfvBusz">
         <activity
-            android:name=".MainActivity"
+            android:name=".AppActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.SzfvBusz">
+            android:theme="@style/Theme.SzfvBusz" />
+
+        <!--
+            Az indítóikonok: mindig pontosan egy alias engedélyezett (lásd LauncherIcons). Az alapikon aliasa
+            viseli a korábbi .MainActivity nevet, így a kezdőképernyőre kitett ikonok a frissítés után is
+            megmaradnak.
+        -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:exported="true"
+            android:icon="${appIcon}"
+            android:roundIcon="${appIcon}"
+            android:targetActivity=".AppActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".ChristmasLauncher"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_christmas"
+            android:roundIcon="@mipmap/ic_launcher_christmas"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

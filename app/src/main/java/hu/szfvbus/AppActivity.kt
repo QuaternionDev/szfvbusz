@@ -5,12 +5,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import hu.szfvbus.launcher.LauncherIcons
 import hu.szfvbus.notify.AlertCheckWorker
 import hu.szfvbus.notify.AlertNotifier
 import hu.szfvbus.ui.SzfvBusAppUi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class AppActivity : ComponentActivity() {
     /** A forgalmi változásokról szóló értesítésekre koppintások száma; mindegyik megnyitja a forgalmi híreket. */
     private val openAlertsRequests = MutableStateFlow(0)
 
@@ -23,6 +25,15 @@ class MainActivity : ComponentActivity() {
             AlertCheckWorker.runNow(this)
         }
         setContent { SzfvBusAppUi(openAlertsRequests) }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Az ikonváltás a háttérben történik, hogy a használt alias letiltása ne zárja be az alkalmazást.
+        if (!isChangingConfigurations) {
+            val container = (application as SzfvBusApp).container
+            container.scope.launch { LauncherIcons.sync(applicationContext, container.prefs) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

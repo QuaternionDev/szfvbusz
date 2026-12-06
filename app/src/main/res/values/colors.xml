@@ -1,4 +1,6 @@
 <resources>
     <color name="window_background">#F7F9FC</color>
     <color name="ic_launcher_background">#0D5C91</color>
+    <!-- A karácsonyi téma fenyőzöldje. -->
+    <color name="ic_launcher_christmas_background">#1E5A32</color>
 </resources>

@@ -12,7 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import hu.szfvbus.BuildConfig
-import hu.szfvbus.MainActivity
+import hu.szfvbus.AppActivity
 import hu.szfvbus.R
 import hu.szfvbus.data.api.MavinformParser
 import hu.szfvbus.data.model.Alert
@@ -78,7 +78,7 @@ object AlertNotifier {
     }
 
     private fun builder(context: Context): NotificationCompat.Builder {
-        val intent = Intent(context, MainActivity::class.java)
+        val intent = Intent(context, AppActivity::class.java)
             .putExtra(EXTRA_OPEN_ALERTS, true)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pending = PendingIntent.getActivity(

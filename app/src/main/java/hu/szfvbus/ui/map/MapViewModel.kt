@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hu.szfvbus.AppContainer
 import hu.szfvbus.BuildConfig
+import hu.szfvbus.data.AppIcon
 import hu.szfvbus.data.DevTools
 import hu.szfvbus.data.LocationFix
 import hu.szfvbus.data.LineColors
@@ -712,6 +713,11 @@ class MapViewModel(container: AppContainer) : ViewModel() {
 
     fun setColorTheme(theme: ColorTheme) {
         viewModelScope.launch { userPrefs.setColorTheme(theme) }
+    }
+
+    /** Az alapértelmezett ikon választása törli a beállítást; a váltás a háttérbe lépéskor történik. */
+    fun setAppIcon(icon: AppIcon) {
+        viewModelScope.launch { userPrefs.setAppIcon(icon.takeIf { it != AppIcon.default(BuildConfig.DEBUG) }) }
     }
 
     fun setNotifyAlerts(on: Boolean) {

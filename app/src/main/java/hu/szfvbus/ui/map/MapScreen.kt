@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -73,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -82,13 +84,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import hu.szfvbus.BuildConfig
 import hu.szfvbus.R
+import hu.szfvbus.data.AppIcon
 import hu.szfvbus.data.ChristmasSeason
+import hu.szfvbus.data.effectiveAppIcon
+import hu.szfvbus.launcher.LauncherIcons
 import hu.szfvbus.data.ColorTheme
 import hu.szfvbus.data.effectiveColorTheme
 import hu.szfvbus.data.ThemeMode
@@ -419,7 +425,7 @@ fun MapScreen(
             title = { Text("Téma") },
             icon = { Icon(Icons.Default.Palette, contentDescription = null) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     ThemeMode.entries.forEach { mode ->
                         Row(
                             Modifier
@@ -475,6 +481,11 @@ fun MapScreen(
                             }
                         }
                     }
+                    AppIconPicker(
+                        selected = prefs.effectiveAppIcon(isDebugBuild, christmas),
+                        icons = AppIcon.available(isDebugBuild, christmas),
+                        onSelect = vm::setAppIcon,
+                    )
                 }
             },
             confirmButton = { TextButton(onClick = { showTheme = false }) { Text("Bezárás") } },
@@ -531,6 +542,58 @@ fun MapScreen(
 }
 
 private const val DEV_MODE_TAPS = 7
+
+/** Az indítóikon választója a Téma ablakban, az ikonok képével. */
+@Composable
+private fun AppIconPicker(selected: AppIcon, icons: List<AppIcon>, onSelect: (AppIcon) -> Unit) {
+    val context = LocalContext.current
+    // A kezdőképernyőn látható ikon az ablak megnyitásakor; a váltás csak a háttérbe lépéskor történik meg.
+    val shown = remember { LauncherIcons.current(context) }
+    Text(
+        "Alkalmazásikon",
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+    )
+    icons.forEach { icon ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable { onSelect(icon) }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = selected == icon, onClick = null)
+            Spacer(Modifier.width(12.dp))
+            AppIconImage(icon, Modifier.size(32.dp))
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(icon.label, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    icon.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    if (selected != shown) {
+        Text(
+            "Az új ikon akkor jelenik meg, amikor kilépsz az alkalmazásból. Egyes telefonokon a kezdőképernyőre " +
+                "kitett ikon ilyenkor eltűnik: tedd ki újra az alkalmazások listájából.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun AppIconImage(icon: AppIcon, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val sizePx = with(LocalDensity.current) { 32.dp.roundToPx() }
+    val bitmap = remember(icon) { LauncherIcons.drawable(context, icon)?.toBitmap(sizePx, sizePx)?.asImageBitmap() }
+    if (bitmap != null) Image(bitmap, contentDescription = null, modifier = modifier) else Spacer(modifier)
+}
 
 /** Az alkalmazás forráskódja. */
 private const val SOURCE_URL = "https://github.com/QuaternionDev/szfvbusz"

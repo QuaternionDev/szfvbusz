@@ -32,12 +32,15 @@ android {
         targetSdk = 35
         versionCode = 9
         versionName = "0.6.1"
+        // Az alapértelmezett indítóikon; a debug buildben a szürke debug ikon.
+        manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
     }
 
     buildTypes {
         // Saját csomagnévvel a kiadott verzió mellé telepíthető; a neve az src/debug alatt „SzfvBusz Debug”.
         debug {
             applicationIdSuffix = ".debug"
+            manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_debug"
         }
         release {
             isMinifyEnabled = true
