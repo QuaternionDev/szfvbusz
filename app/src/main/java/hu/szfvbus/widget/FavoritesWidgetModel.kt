@@ -21,11 +21,16 @@ data class WidgetStop(
 
 /** A widget méretei dp-ben, a layoutokkal összhangban. */
 internal object WidgetSizes {
-    /** A keret és a fejléc a címmel, a BÉTA címkével és a frissítés gombbal. */
-    const val CHROME_DP = 56
-    const val STOP_HEADER_DP = 24
-    const val ROW_DP = 26
+    /** A keret (2 × 12 dp) és a fejléc a címmel, a BÉTA címkével és a frissítés gombbal. */
+    const val CHROME_DP = 64
+    /** A megálló neve a fölötte lévő térközzel. */
+    const val STOP_HEADER_DP = 32
+    /** Kedvenc iránynál a név alatti irány sora. */
+    const val DIRECTION_DP = 18
+    const val ROW_DP = 32
     const val MAX_ROWS_PER_STOP = 3
+
+    fun header(stop: WidgetStop) = STOP_HEADER_DP + if (stop.direction != null) DIRECTION_DP else 0
 }
 
 /**
@@ -37,9 +42,10 @@ fun fitRows(stops: List<WidgetStop>, heightDp: Int): List<Int> {
     var left = heightDp - WidgetSizes.CHROME_DP
     val rows = mutableListOf<Int>()
     for (stop in stops) {
-        if (left < WidgetSizes.STOP_HEADER_DP + WidgetSizes.ROW_DP) break
+        val needed = WidgetSizes.header(stop) + WidgetSizes.ROW_DP
+        if (left < needed) break
         rows += 1
-        left -= WidgetSizes.STOP_HEADER_DP + WidgetSizes.ROW_DP
+        left -= needed
     }
     var grew = true
     while (grew) {

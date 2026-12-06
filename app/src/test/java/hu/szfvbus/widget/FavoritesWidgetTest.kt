@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class FavoritesWidgetTest {
-    private fun stop(departures: Int) = WidgetStop(
+    private fun stop(departures: Int, direction: String? = null) = WidgetStop(
         name = "Megálló",
-        direction = null,
+        direction = direction,
         stopId = null,
         departures = List(departures) { WidgetDeparture("14", 0, "Úti cél", "12:00", realtime = false) },
     )
@@ -28,5 +28,12 @@ class FavoritesWidgetTest {
     fun stopsThatDoNotFitAreLeftOut() {
         val height = WidgetSizes.CHROME_DP + WidgetSizes.STOP_HEADER_DP + WidgetSizes.ROW_DP + 10
         assertEquals(listOf(1), fitRows(listOf(stop(3), stop(3)), height))
+    }
+
+    @Test
+    fun directionLineTakesExtraHeight() {
+        val height = WidgetSizes.CHROME_DP + WidgetSizes.STOP_HEADER_DP + WidgetSizes.ROW_DP
+        assertEquals(listOf(1), fitRows(listOf(stop(3)), height))
+        assertEquals(emptyList<Int>(), fitRows(listOf(stop(3, direction = "Belváros felé")), height))
     }
 }

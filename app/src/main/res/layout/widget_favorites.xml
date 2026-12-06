@@ -10,7 +10,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="36dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -29,7 +29,7 @@
                 android:maxLines="1"
                 android:text="★ Kedvencek"
                 android:textColor="@color/widget_accent"
-                android:textSize="15sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -42,7 +42,7 @@
                 android:paddingVertical="1dp"
                 android:text="BÉTA"
                 android:textColor="@color/widget_beta_text"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -56,13 +56,13 @@
                 android:maxLines="1"
                 android:text="Betöltés…"
                 android:textColor="@color/widget_muted"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/widget_refresh"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
             android:contentDescription="Frissítés"
             android:padding="6dp"
@@ -76,7 +76,7 @@
         android:layout_marginTop="8dp"
         android:text="Kedvenc megállóid következő indulásai."
         android:textColor="@color/widget_muted"
-        android:textSize="13sp" />
+        android:textSize="15sp" />
 
     <LinearLayout
         android:id="@+id/widget_rows"

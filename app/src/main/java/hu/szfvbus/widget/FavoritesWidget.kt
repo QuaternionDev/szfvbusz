@@ -11,7 +11,9 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import androidx.work.CoroutineWorker
@@ -45,8 +47,8 @@ class FavoritesWidget : AppWidgetProvider() {
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        // Átméretezés után más számú sor fér el.
-        FavoritesWidgetWorker.refresh(context)
+        // Android 12-től a rendszer maga választ a méretváltozatok közül; korábban újra kell rajzolni.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) FavoritesWidgetWorker.refresh(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -70,36 +72,69 @@ class FavoritesWidget : AppWidgetProvider() {
             if (widgetIds(context).isNotEmpty()) FavoritesWidgetWorker.refresh(context)
         }
 
-        internal fun render(context: Context, stops: List<WidgetStop>) {
-            val manager = AppWidgetManager.getInstance(context)
-            for (id in widgetIds(context)) {
-                val heightDp = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-                    .takeIf { it > 0 } ?: DEFAULT_HEIGHT_DP
-                manager.updateAppWidget(id, views(context, stops, heightDp))
-            }
+        /** A legutóbb letöltött indulások, hogy egy sikertelen frissítés után se tűnjenek el. */
+        private var lastStops: List<WidgetStop>? = null
+        private var lastUpdated: String? = null
+
+        /**
+         * Kirajzolja a widgeteket. Android 12-től minden lehetséges magassághoz elkészül egy változat, és a
+         * rendszer a widget tényleges méretéhez illőt mutatja, így átméretezéskor azonnal annyi megálló
+         * látszik, amennyi elfér. Korábban a widget megadott magasságához készül egy.
+         */
+        internal fun render(context: Context, stops: List<WidgetStop>, status: String? = null) {
+            val updated = TimeUtil.clock(TimeUtil.nowSec())
+            lastStops = stops
+            lastUpdated = updated
+            draw(context, stops, status ?: "Frissítve $updated")
         }
 
         /** Sikertelen frissítéskor a korábbi indulások maradnak, csak az állapotsor szól. */
-        internal fun showStatus(context: Context, status: String, message: String? = null) {
-            val manager = AppWidgetManager.getInstance(context)
-            val views = RemoteViews(context.packageName, R.layout.widget_favorites).apply {
-                setTextViewText(R.id.widget_status, status)
-                if (message != null) setTextViewText(R.id.widget_message, message)
+        internal fun showError(context: Context, message: String) {
+            val stops = lastStops
+            if (stops != null) {
+                draw(context, stops, "Nem sikerült frissíteni (${lastUpdated.orEmpty()})")
+            } else {
+                draw(context, emptyList(), "Nem sikerült frissíteni", message)
             }
-            for (id in widgetIds(context)) manager.partiallyUpdateAppWidget(id, views)
         }
 
-        private fun views(context: Context, stops: List<WidgetStop>, heightDp: Int): RemoteViews {
+        private fun draw(context: Context, stops: List<WidgetStop>, status: String, message: String? = null) {
+            val manager = AppWidgetManager.getInstance(context)
+            val badges = HashMap<Pair<String, Int>, Bitmap>()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val views = RemoteViews(
+                    SIZE_STEPS_DP.associate { h ->
+                        SizeF(MIN_WIDTH_DP, h.toFloat()) to views(context, stops, h, status, message, badges)
+                    },
+                )
+                for (id in widgetIds(context)) manager.updateAppWidget(id, views)
+                return
+            }
+            for (id in widgetIds(context)) {
+                val heightDp = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+                    .takeIf { it > 0 } ?: DEFAULT_HEIGHT_DP
+                manager.updateAppWidget(id, views(context, stops, heightDp, status, message, badges))
+            }
+        }
+
+        private fun views(
+            context: Context,
+            stops: List<WidgetStop>,
+            heightDp: Int,
+            status: String,
+            message: String?,
+            badges: MutableMap<Pair<String, Int>, Bitmap>,
+        ): RemoteViews {
             val root = RemoteViews(context.packageName, R.layout.widget_favorites)
             root.setOnClickPendingIntent(R.id.widget_title, openApp(context, null, null))
             root.setOnClickPendingIntent(R.id.widget_refresh, refreshIntent(context))
-            root.setTextViewText(R.id.widget_status, "Frissítve ${TimeUtil.clock(TimeUtil.nowSec())}")
+            root.setTextViewText(R.id.widget_status, status)
             root.removeAllViews(R.id.widget_rows)
             if (stops.isEmpty()) {
                 root.setViewVisibility(R.id.widget_message, View.VISIBLE)
                 root.setTextViewText(
                     R.id.widget_message,
-                    "Még nincs kedvenc megállód. Az alkalmazásban egy megálló ☆ gombjával adhatsz hozzá.",
+                    message ?: "Még nincs kedvenc megállód. Az alkalmazásban egy megálló ☆ gombjával adhatsz hozzá.",
                 )
                 return root
             }
@@ -131,7 +166,8 @@ class FavoritesWidget : AppWidgetProvider() {
                     root.addView(
                         R.id.widget_rows,
                         RemoteViews(context.packageName, R.layout.widget_favorites_departure).apply {
-                            setImageViewBitmap(R.id.dep_badge, badge(context, dep.line, dep.color))
+                            // Ugyanaz a kép minden méretváltozatban, így csak egyszer kerül át a kezdőképernyőre.
+                            setImageViewBitmap(R.id.dep_badge, badges.getOrPut(dep.line to dep.color) { badge(context, dep.line, dep.color) })
                             setTextViewText(R.id.dep_headsign, dep.headsign)
                             setTextViewText(R.id.dep_time, dep.time)
                             setTextColor(
@@ -171,16 +207,16 @@ class FavoritesWidget : AppWidgetProvider() {
         private fun badge(context: Context, line: String, color: Int): Bitmap {
             val density = context.resources.displayMetrics.density
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = 12 * density
+                textSize = 14 * density
                 typeface = Typeface.DEFAULT_BOLD
                 this.color = LineColors.WHITE
                 textAlign = Paint.Align.CENTER
             }
-            val height = (20 * density).toInt()
-            val width = maxOf((30 * density).toInt(), (paint.measureText(line) + 10 * density).toInt())
+            val height = (24 * density).toInt()
+            val width = maxOf((34 * density).toInt(), (paint.measureText(line) + 12 * density).toInt())
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
-            val radius = 6 * density
+            val radius = 7 * density
             canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
             val baseline = height / 2f - (paint.descent() + paint.ascent()) / 2
             canvas.drawText(line, width / 2f, baseline, paint)
@@ -188,6 +224,10 @@ class FavoritesWidget : AppWidgetProvider() {
         }
 
         private const val DEFAULT_HEIGHT_DP = 180
+
+        /** A méretváltozatok magasságai (dp); a szélességük kicsi, hogy mindig elférjenek. */
+        private val SIZE_STEPS_DP = (110..710 step 50).toList()
+        private const val MIN_WIDTH_DP = 100f
     }
 }
 
@@ -197,13 +237,12 @@ class FavoritesWidgetWorker(context: Context, params: WorkerParameters) : Corout
     override suspend fun doWork(): Result {
         val context = applicationContext
         if (FavoritesWidget.widgetIds(context).isEmpty()) return Result.success()
-        FavoritesWidget.showStatus(context, "Frissítés…")
         val stops = try {
             load()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            FavoritesWidget.showStatus(context, "Nem sikerült frissíteni", e.userMessage())
+            FavoritesWidget.showError(context, e.userMessage())
             return Result.success()
         }
         FavoritesWidget.render(context, stops)
