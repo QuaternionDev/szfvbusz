@@ -30,7 +30,7 @@ import hu.szfvbus.data.model.TripDetails
 import hu.szfvbus.data.model.Vehicle
 import hu.szfvbus.data.model.keepNewestVehicles
 import hu.szfvbus.ui.common.Load
-import hu.szfvbus.ui.common.userMessage
+import hu.szfvbus.util.userMessage
 import hu.szfvbus.util.DevClock
 import hu.szfvbus.util.TimeUtil
 import hu.szfvbus.util.bearingDeg

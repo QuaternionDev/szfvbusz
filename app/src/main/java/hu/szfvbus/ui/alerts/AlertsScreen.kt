@@ -41,7 +41,7 @@ import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.ui.common.period
-import hu.szfvbus.ui.common.userMessage
+import hu.szfvbus.util.userMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow

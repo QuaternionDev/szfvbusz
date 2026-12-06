@@ -1,11 +1,11 @@
 package hu.szfvbus.data.api
 
+import hu.szfvbus.util.ErrorMessages
 import hu.szfvbus.util.TimeUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.IOException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -33,8 +33,8 @@ class MavinformClient(private val http: OkHttpClient) {
     private suspend fun get(url: String): String = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).build()
         http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("MÁVINFORM hiba: HTTP ${response.code}")
-            response.body?.string() ?: throw IOException("Üres válasz a MÁVINFORM-tól")
+            if (!response.isSuccessful) throw ApiException(ErrorMessages.http("MÁVINFORM", response.code))
+            response.body?.string() ?: throw ApiException("A MÁVINFORM üres választ küldött. Próbáld újra kicsit később.")
         }
     }
 

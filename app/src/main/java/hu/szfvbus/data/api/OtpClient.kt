@@ -17,11 +17,14 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import hu.szfvbus.util.ErrorMessages
+import hu.szfvbus.util.UserFacingException
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-class ApiException(message: String, cause: Throwable? = null) : IOException(message, cause)
+/** Egy külső szolgáltatás hibája, a felhasználónak szóló magyar üzenettel; a nyers részletek a [cause]-ban. */
+class ApiException(message: String, cause: Throwable? = null) : UserFacingException(message, cause)
 
 @Serializable
 private class GqlError(val message: String = "")
@@ -45,7 +48,7 @@ class OtpClient(
             .header("Accept", "application/json")
             .post(payload.toRequestBody(JSON_TYPE))
             .build()
-        val body = http.newCall(request).await()
+        val body = http.newCall(request).await(SERVICE)
         return withContext(Dispatchers.Default) { parse(body, serializer) }
     }
 
@@ -59,17 +62,24 @@ class OtpClient(
             .url(endpoint)
             .post(payload.toRequestBody(JSON_TYPE))
             .build()
-        return http.newCall(request).await()
+        return http.newCall(request).await(SERVICE)
     }
 
     fun <T> parse(body: String, serializer: KSerializer<T>): T {
         val response = json.decodeFromString(GqlResponse.serializer(serializer), body)
         response.data?.let { return it }
-        throw ApiException(response.errors?.joinToString { it.message } ?: "Üres válasz a szervertől")
+        // A GraphQL-hibák szövege angol és technikai: csak a hiba okaként marad meg.
+        val details = response.errors?.joinToString { it.message }
+        throw ApiException(
+            if (details == null) "A MÁV szervere üres választ küldött. Próbáld újra kicsit később."
+            else "A MÁV szervere nem tudta teljesíteni a kérést. Próbáld újra kicsit később.",
+            details?.let(::IllegalStateException),
+        )
     }
 
     companion object {
         const val ENDPOINT = "https://mavplusz.hu/otp2-backend/otp/routers/default/index/graphql"
+        private const val SERVICE = "MÁV"
         private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 }
@@ -84,23 +94,25 @@ class GeocoderClient(private val http: OkHttpClient, private val json: Json) {
             .addQueryParameter("lat", "47.19")
             .addQueryParameter("lon", "18.41")
             .build()
-        val body = http.newCall(Request.Builder().url(url).build()).await()
+        val body = http.newCall(Request.Builder().url(url).build()).await("címkereső")
         return withContext(Dispatchers.Default) {
             json.decodeFromString(PhotonResponse.serializer(), body).features
         }
     }
 }
 
-private suspend fun Call.await(): String = suspendCancellableCoroutine { cont ->
+/** Lefuttatja a kérést; a hibákat a [service] nevével, magyar üzenetű [ApiException]-ként adja tovább. */
+private suspend fun Call.await(service: String): String = suspendCancellableCoroutine { cont ->
     enqueue(object : Callback {
         override fun onFailure(call: Call, e: IOException) {
-            if (!cont.isCancelled) cont.resumeWithException(ApiException("Hálózati hiba: ${e.message}", e))
+            // Az üzenetet a hiba fajtája alapján a userMessage() adja; az eredeti kivétel az ok.
+            if (!cont.isCancelled) cont.resumeWithException(ApiException(ErrorMessages.CANNOT_CONNECT, e))
         }
 
         override fun onResponse(call: Call, response: Response) {
             response.use {
                 if (!it.isSuccessful) {
-                    cont.resumeWithException(ApiException("Szerverhiba (${it.code})"))
+                    cont.resumeWithException(ApiException(ErrorMessages.http(service, it.code)))
                     return
                 }
                 val text = it.body?.string().orEmpty()

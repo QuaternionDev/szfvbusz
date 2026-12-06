@@ -76,8 +76,6 @@ sealed interface Load<out T> {
     data class Error(val message: String) : Load<Nothing>
 }
 
-fun Throwable.userMessage(): String = message?.takeIf { it.isNotBlank() } ?: "Ismeretlen hiba"
-
 inline fun <reified VM : ViewModel> appViewModelFactory(
     crossinline create: (AppContainer) -> VM,
 ): ViewModelProvider.Factory = viewModelFactory {

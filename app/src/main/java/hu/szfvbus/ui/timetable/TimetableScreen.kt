@@ -60,7 +60,8 @@ import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.ui.common.lineColorOf
-import hu.szfvbus.ui.common.userMessage
+import hu.szfvbus.util.UserFacingException
+import hu.szfvbus.util.userMessage
 import hu.szfvbus.util.TimeUtil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -98,7 +99,7 @@ class TimetableViewModel(container: AppContainer, private val groupName: String)
         job = viewModelScope.launch {
             _state.value = Load.Loading
             _state.value = try {
-                val group = repo.network().group(groupName) ?: throw IllegalStateException("Ismeretlen megálló")
+                val group = repo.network().group(groupName) ?: throw UserFacingException("Ez a megálló már nem szerepel a menetrendben.")
                 Load.Success(repo.timetable(group.ids, _date.value))
             } catch (e: CancellationException) {
                 throw e

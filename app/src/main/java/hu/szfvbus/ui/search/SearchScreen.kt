@@ -56,6 +56,7 @@ import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.SectionHeader
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.util.searchKey
+import hu.szfvbus.util.userMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,7 +90,7 @@ class SearchViewModel(private val repo: TransitRepository) : ViewModel() {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Load.Error("A címkeresés most nem elérhető")
+                    Load.Error(e.userMessage())
                 }
             }
         }

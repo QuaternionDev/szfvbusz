@@ -64,7 +64,8 @@ import hu.szfvbus.ui.common.ErrorBox
 import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.RealtimeDot
-import hu.szfvbus.ui.common.userMessage
+import hu.szfvbus.util.UserFacingException
+import hu.szfvbus.util.userMessage
 import hu.szfvbus.ui.map.LegChips
 import hu.szfvbus.ui.theme.LocalTransitColors
 import hu.szfvbus.util.TimeUtil
@@ -171,8 +172,8 @@ class PlannerViewModel(container: AppContainer) : ViewModel() {
         job = viewModelScope.launch {
             _state.value = _state.value.copy(results = Load.Loading)
             val result = try {
-                val fromPlace = resolve(from) ?: throw IllegalStateException("Nem sikerült meghatározni a helyzetedet")
-                val toPlace = resolve(to) ?: throw IllegalStateException("Nem sikerült meghatározni a helyzetedet")
+                val fromPlace = resolve(from) ?: throw UserFacingException(LOCATION_UNKNOWN)
+                val toPlace = resolve(to) ?: throw UserFacingException(LOCATION_UNKNOWN)
                 val dateTime = if (s.timeMode == TimeMode.NOW) TimeUtil.nowDateTime() else s.dateTime
                 val list = repo.plan(
                     from = fromPlace,
@@ -435,3 +436,6 @@ private fun ItineraryCard(itinerary: Itinerary, onClick: () -> Unit) {
         }
     }
 }
+
+private const val LOCATION_UNKNOWN =
+    "Nem sikerült meghatározni a helyzetedet. Kapcsold be a helymeghatározást, vagy válassz kiindulópontot a keresőben."
