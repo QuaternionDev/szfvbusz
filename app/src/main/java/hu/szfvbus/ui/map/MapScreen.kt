@@ -1,9 +1,14 @@
 package hu.szfvbus.ui.map
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -84,6 +89,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -105,6 +111,9 @@ import hu.szfvbus.data.model.Place
 import hu.szfvbus.data.model.RidePhase
 import hu.szfvbus.data.model.Stop
 import hu.szfvbus.data.model.rideStatus
+import hu.szfvbus.ride.RideAlerts
+import hu.szfvbus.ride.RideService
+import hu.szfvbus.ride.RideSession
 import hu.szfvbus.ui.common.DebugBadge
 import hu.szfvbus.ui.common.SantaHat
 import hu.szfvbus.ui.common.isChristmasTheme
@@ -168,8 +177,25 @@ fun MapScreen(
         RideInfo(details, vehicle, board, alight, rideStatus(details, board, alight, next))
     }
     val ridePhase = rideInfo?.status?.phase
-    LaunchedEffect(ridePhase) {
-        if (ridePhase == RidePhase.ALIGHT_NEXT) vibrateAlightAlert(context)
+    // A rezgésről a háttérszolgáltatás is gondoskodik; amelyik előbb észleli, az szól, a másik már nem.
+    LaunchedEffect(ridePhase, rideInfo?.status?.targetIndex) {
+        val info = rideInfo ?: return@LaunchedEffect
+        if (ridePhase == RidePhase.ALIGHT_NEXT && RideSession.claimAlert(info.trip.tripId, info.status.targetIndex)) {
+            RideAlerts.vibrate(context)
+        }
+    }
+    // Utazás közben előtérszolgáltatás figyeli a járatot, hogy appváltás és lezárt képernyő mellett is
+    // szóljon a leszállás előtt. Android 13-tól az értesítéséhez engedély kell; ha nincs, a rezgés úgy is működik.
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val ridingTrip = (selection as? Selection.Ride)?.tripId
+    LaunchedEffect(ridingTrip) {
+        if (ridingTrip == null) return@LaunchedEffect
+        RideService.start(context)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     // Felszállás után a kamera a busz helyett az utast követi, navigációs nézetben.
     val boarded = ridePhase != null && ridePhase != RidePhase.WAITING

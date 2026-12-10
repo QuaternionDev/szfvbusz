@@ -58,10 +58,10 @@ import hu.szfvbus.data.DevTools
 import hu.szfvbus.data.model.Alert
 import hu.szfvbus.notify.AlertCheckWorker
 import hu.szfvbus.notify.AlertNotifier
+import hu.szfvbus.ride.RideAlerts
 import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.rememberNow
 import hu.szfvbus.ui.map.MapViewModel
-import hu.szfvbus.ui.map.vibrateAlightAlert
 import hu.szfvbus.util.DevClock
 import hu.szfvbus.util.TimeUtil
 import kotlinx.coroutines.launch
@@ -231,7 +231,7 @@ fun DevScreen(vm: MapViewModel, onBack: () -> Unit, onOpenAlerts: () -> Unit) {
                         "A gomb a 20 percen túli indulásoknál is megjelenik.",
                         dev.boardAnyDeparture,
                     ) { on -> DevTools.update { it.copy(boardAnyDeparture = on) } }
-                    OutlinedButton(onClick = { vibrateAlightAlert(context) }, modifier = Modifier.padding(top = 4.dp)) {
+                    OutlinedButton(onClick = { RideAlerts.vibrate(context) }, modifier = Modifier.padding(top = 4.dp)) {
                         Text("Leszállás előtti rezgés kipróbálása")
                     }
                 }

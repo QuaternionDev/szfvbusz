@@ -1,10 +1,5 @@
 package hu.szfvbus.ui.map
 
-import android.content.Context
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -436,16 +431,4 @@ private fun StopTag(text: String, color: Color) {
             Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         }
     }
-}
-
-/** Jól érezhető rezgés a leszállási megálló előtt. */
-@Suppress("DEPRECATION")
-internal fun vibrateAlightAlert(context: Context) {
-    val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-    } else {
-        context.getSystemService(Vibrator::class.java)
-    } ?: return
-    if (!vibrator.hasVibrator()) return
-    vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 350, 150, 350, 150, 600), -1))
 }

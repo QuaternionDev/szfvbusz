@@ -30,6 +30,8 @@ import hu.szfvbus.data.model.RouteDetails
 import hu.szfvbus.data.model.TripDetails
 import hu.szfvbus.data.model.Vehicle
 import hu.szfvbus.data.model.keepNewestVehicles
+import hu.szfvbus.ride.RideRequest
+import hu.szfvbus.ride.RideSession
 import hu.szfvbus.ui.common.Load
 import hu.szfvbus.util.userMessage
 import hu.szfvbus.util.DevClock
@@ -38,6 +40,7 @@ import hu.szfvbus.util.bearingDeg
 import hu.szfvbus.util.distanceM
 import hu.szfvbus.util.platformText
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -233,6 +236,22 @@ class MapViewModel(container: AppContainer) : ViewModel() {
                 if (!on) simulator.clear()
             }
         }
+        // Az értesítés „Leszállok” gombja a háttérből fejezi be az utazást.
+        viewModelScope.launch {
+            RideSession.request.collect { if (it == null && _selection.value is Selection.Ride) endRide() }
+        }
+    }
+
+    override fun onCleared() {
+        // Az alkalmazás bezárásával az utazás is véget ér, a háttérszolgáltatás pedig leáll.
+        RideSession.end()
+    }
+
+    /** Átadja a háttérszolgáltatásnak az utazás legfrissebb adatait. */
+    private fun publishRide() {
+        val sel = _selection.value as? Selection.Ride ?: return
+        val details = (_trip.value as? Load.Success)?.data?.takeIf { it.tripId == sel.tripId } ?: return
+        RideSession.publish(details, findVehicle(sel.tripId, sel.vehicleId))
     }
 
     /**
@@ -265,6 +284,14 @@ class MapViewModel(container: AppContainer) : ViewModel() {
     /** Élő adatokat kérdez le, amíg a térkép látszik; elrejtéskor leáll. */
     suspend fun runWhileVisible() = coroutineScope {
         if (_network.value is Load.Error) loadNetwork()
+        RideSession.mapVisible = true
+        launch {
+            try {
+                awaitCancellation()
+            } finally {
+                RideSession.mapVisible = false
+            }
+        }
         launch {
             while (true) {
                 refreshVehicles()
@@ -349,6 +376,7 @@ class MapViewModel(container: AppContainer) : ViewModel() {
             _vehiclesUpdatedAt.value = TimeUtil.nowSec()
             _vehicleError.value = null
             moveRideTestPassenger()
+            publishRide()
             // Ha az utazás a busz elindulása előtt kezdődött, a buszt felveszi, amint az megjelenik.
             val sel = _selection.value
             if (sel is Selection.Ride && !rideFollowStarted && !rideBoarded) {
@@ -422,6 +450,7 @@ class MapViewModel(container: AppContainer) : ViewModel() {
                 return
             }
             _trip.value = Load.Success(details)
+            publishRide()
             if (DevTools.current.simulateVehicles) simulator.track(details)
             if (first && cameraFittedFor != sel && vehicleId == null && findVehicle(tripId, null) == null) {
                 cameraFittedFor = sel
@@ -543,6 +572,17 @@ class MapViewModel(container: AppContainer) : ViewModel() {
             serviceDate = TimeUtil.serviceDateOf(departure.serviceDay),
             boardStopId = departure.stopId,
         )
+        RideSession.start(
+            RideRequest(
+                tripId = departure.tripId,
+                vehicleId = vehicle?.id,
+                serviceDate = TimeUtil.serviceDateOf(departure.serviceDay),
+                boardStopId = departure.stopId,
+                boardStopName = (_network.value as? Load.Success)?.data?.stops?.get(departure.stopId)?.name,
+                alightStopId = null,
+            ),
+        )
+        publishRide()
         if (vehicle != null) followRide(vehicle.id) else stopFollowing()
     }
 
@@ -575,6 +615,7 @@ class MapViewModel(container: AppContainer) : ViewModel() {
     /** Kiválasztja a leszállási megállót; újra kiválasztva visszaáll a vonal végére. */
     fun setAlightStop(stopId: String) {
         _alightStopId.value = if (_alightStopId.value == stopId) null else stopId
+        RideSession.setAlightStop(_alightStopId.value)
     }
 
     /**
@@ -658,6 +699,7 @@ class MapViewModel(container: AppContainer) : ViewModel() {
         _alightStopId.value = null
         rideBoarded = false
         clearSelection()
+        RideSession.end()
         _camera.tryEmit(CameraCommand.ResetTilt)
     }
 

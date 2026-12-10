@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A Felszállok háttérben futó figyelése: lezárt képernyőnél is rezeg a leszállás előtt. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:name=".SzfvBusApp"
@@ -51,6 +55,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <!--
+            A Felszállok idejére: figyeli a járatot, és appváltás vagy lezárt képernyő mellett is szól a
+            leszállás előtt. Nem helyadat-alapú (a buszt követi, nem az utast), ezért „specialUse” típusú.
+        -->
+        <service
+            android:name=".ride.RideService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Transit ride guidance: tracks the bus the user boarded and vibrates before the stop where they get off." />
+        </service>
 
         <!-- A kedvenc megállók widgetje (BÉTA). -->
         <receiver
