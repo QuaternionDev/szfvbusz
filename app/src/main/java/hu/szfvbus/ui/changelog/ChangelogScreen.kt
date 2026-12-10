@@ -53,6 +53,17 @@ private fun fixed(text: String) = Change(ChangeKind.FIXED, text)
 /** Az eddigi összes verzió, a legújabb elöl. Az első mindig az éppen készülő verzió. */
 val RELEASES = listOf(
     Release(
+        "0.6.3",
+        title = "Adventi frissítés #3 🕯️",
+        changes = listOf(
+            improved(
+                "Felszállok: a leszállás előtt akkor is rezeg a telefon, ha közben másik alkalmazást használsz, " +
+                    "vagy lezártad a képernyőt. Utazás közben egy értesítés mutatja a következő megállót, " +
+                    "a Leszállok gombbal onnan is befejezheted az utazást.",
+            ),
+        ),
+    ),
+    Release(
         "0.6.2",
         title = "Adventi frissítés #2 🕯️",
         changes = listOf(
