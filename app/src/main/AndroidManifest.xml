@@ -12,6 +12,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- A Bérletem gomb ezeket az alkalmazásokat nyitja meg; Android 11-től csak a felsoroltak láthatók. -->
+    <queries>
+        <package android:name="hu.nemzetimobilfizetes.mobiljegyapp" />
+        <package android:name="com.otpmobil.simple.phoenix" />
+    </queries>
+
     <application
         android:name=".SzfvBusApp"
         android:allowBackup="true"

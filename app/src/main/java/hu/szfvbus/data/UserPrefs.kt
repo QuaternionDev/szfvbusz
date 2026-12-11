@@ -41,7 +41,27 @@ data class Prefs(
     val nearbyRadiusM: Int = DEFAULT_NEARBY_RADIUS,
     /** A választott indítóikon; null esetén a build alapértelmezettje (lásd [AppIcon.default]). */
     val appIcon: AppIcon? = null,
+    /** A bérlet fajtája; null, ha a felhasználó nem válaszolt (vagy kihagyta). */
+    val passType: PassType? = null,
+    /** Az elektronikus bérletet tároló alkalmazás; null, ha nincs megadva. */
+    val passApp: PassApp? = null,
 )
+
+/** A felhasználó bérlete. */
+enum class PassType(val label: String) {
+    NONE("Nincs bérletem"),
+    PAPER("Papír alapú"),
+    ELECTRONIC("Elektronikus"),
+}
+
+/** Az elektronikus bérletet tároló alkalmazások; a [packageName] a Google Play azonosító. */
+enum class PassApp(val label: String, val description: String, val packageName: String) {
+    MOBILJEGY("Mobiljegy", "Nemzeti Mobilfizetési Zrt.", "hu.nemzetimobilfizetes.mobiljegyapp"),
+    SIMPLE("Simple", "OTP Mobil", "com.otpmobil.simple.phoenix"),
+}
+
+/** Az alkalmazás, amelyet a Bérletem gomb megnyit: csak elektronikus bérletnél, ha meg van adva. */
+val Prefs.passAppToOpen: PassApp? get() = passApp.takeIf { passType == PassType.ELECTRONIC }
 
 /** A Közelben fülön választható keresési sugarak méterben. */
 val NEARBY_RADII = listOf(300, 500, 700, 1000, 1500)
@@ -110,6 +130,8 @@ class UserPrefs(private val context: Context) {
     private val lastUpdateCheckKey = longPreferencesKey("last_update_check")
     private val nearbyRadiusKey = intPreferencesKey("nearby_radius")
     private val appIconKey = stringPreferencesKey("app_icon")
+    private val passTypeKey = stringPreferencesKey("pass_type")
+    private val passAppKey = stringPreferencesKey("pass_app")
 
     val prefs: Flow<Prefs> = context.dataStore.data.map { p ->
         Prefs(
@@ -127,6 +149,8 @@ class UserPrefs(private val context: Context) {
             skippedVersion = p[skippedVersionKey],
             nearbyRadiusM = p[nearbyRadiusKey]?.takeIf { it in NEARBY_RADII } ?: DEFAULT_NEARBY_RADIUS,
             appIcon = AppIcon.entries.firstOrNull { it.name == p[appIconKey] },
+            passType = PassType.entries.firstOrNull { it.name == p[passTypeKey] },
+            passApp = PassApp.entries.firstOrNull { it.name == p[passAppKey] },
         )
     }
 
@@ -177,6 +201,15 @@ class UserPrefs(private val context: Context) {
 
     suspend fun setAppIcon(icon: AppIcon?) {
         context.dataStore.edit { if (icon == null) it.remove(appIconKey) else it[appIconKey] = icon.name }
+    }
+
+    /** A bérlet adatai; a null érték törli a mentettet. Alkalmazás csak elektronikus bérlethez tartozhat. */
+    suspend fun setPass(type: PassType?, app: PassApp?) {
+        context.dataStore.edit { p ->
+            if (type == null) p.remove(passTypeKey) else p[passTypeKey] = type.name
+            val keptApp = app.takeIf { type == PassType.ELECTRONIC }
+            if (keptApp == null) p.remove(passAppKey) else p[passAppKey] = keptApp.name
+        }
     }
 
     suspend fun setDevMode(value: Boolean) {

@@ -8,6 +8,8 @@ import hu.szfvbus.data.AppIcon
 import hu.szfvbus.data.DevTools
 import hu.szfvbus.data.LocationFix
 import hu.szfvbus.data.LineColors
+import hu.szfvbus.data.PassApp
+import hu.szfvbus.data.PassType
 import hu.szfvbus.data.Prefs
 import hu.szfvbus.data.ChristmasSeason
 import hu.szfvbus.data.ColorTheme
@@ -824,6 +826,15 @@ class MapViewModel(container: AppContainer) : ViewModel() {
         setColorTheme(ColorTheme.CHRISTMAS)
     }
 
+    /**
+     * A bérletre vonatkozó kérdés eredménye (a kihagyott lépésnél null). A kérdés ezután induláskor nem
+     * jelenik meg többet, akkor sem, ha a menüből válaszoltak rá.
+     */
+    fun setPass(type: PassType?, app: PassApp?) {
+        hideNotice(LaunchNotice.TravelPass.id)
+        viewModelScope.launch { userPrefs.setPass(type, app) }
+    }
+
     /** „Rendben”: a figyelmeztetés a következő indításkor újra megjelenik. */
     fun closeNotice(id: String) {
         closedNotices.update { it + id }
@@ -833,7 +844,7 @@ class MapViewModel(container: AppContainer) : ViewModel() {
     fun hideNotice(id: String) {
         closedNotices.update { it + id }
         val current = (_alerts.value + launchAlerts.value.orEmpty()).map { it.id }.toSet() +
-            LaunchNotice.LiveCoverage.id + LaunchNotice.Unofficial.id + LaunchNotice.PayAndGo.id +
+            LaunchNotice.LiveCoverage.id + LaunchNotice.Unofficial.id + LaunchNotice.TravelPass.id + LaunchNotice.PayAndGo.id +
             LaunchNotice.Christmas(TimeUtil.today().year).id
         viewModelScope.launch { userPrefs.hideNotice(id, current) }
     }

@@ -59,7 +59,10 @@ class ChristmasThemeTest {
         assertEquals("christmas-2026", notice.id)
         assertTrue(notice.showOnce)
         assertEquals(
-            listOf(LaunchNotice.LiveCoverage.id, LaunchNotice.Unofficial.id, LaunchNotice.PayAndGo.id, notice.id),
+            listOf(
+                LaunchNotice.LiveCoverage.id, LaunchNotice.Unofficial.id, LaunchNotice.TravelPass.id,
+                LaunchNotice.PayAndGo.id, notice.id,
+            ),
             noticeQueue(emptyList(), emptySet(), emptySet(), notice).map { it.id },
         )
         // Az idei elrejtése után jövőre újra szól.

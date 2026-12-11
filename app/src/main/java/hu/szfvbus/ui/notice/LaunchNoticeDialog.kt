@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Park
@@ -198,6 +199,19 @@ fun LaunchNoticeDialog(
             details = emptyList()
             url = "mailto:$CONTACT_EMAIL"
             linkText = "E-mail írása"
+        }
+        // Saját ablakban jelenik meg (lásd TravelPassDialog); ide csak a teljesség kedvéért tartozik szöveg.
+        LaunchNotice.TravelPass -> {
+            icon = Icons.Default.ConfirmationNumber
+            accent = MaterialTheme.colorScheme.primary
+            iconBackground = accent
+            iconTint = MaterialTheme.colorScheme.onPrimary
+            kicker = "BÉRLET"
+            title = "Van elektronikus bérleted?"
+            body = "<p>A menü <b>Bérlet</b> pontjában megadhatod, melyik alkalmazásban van a bérleted, " +
+                "és a térképről egy koppintással megnyithatod.</p>"
+            details = emptyList()
+            url = null
         }
         LaunchNotice.PayAndGo -> {
             icon = Icons.Default.CreditCard

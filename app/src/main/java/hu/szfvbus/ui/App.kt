@@ -71,6 +71,7 @@ import hu.szfvbus.ui.map.MapViewModel
 import hu.szfvbus.ui.map.Selection
 import hu.szfvbus.ui.nearby.NearbyScreen
 import hu.szfvbus.ui.notice.LaunchNoticeDialog
+import hu.szfvbus.ui.notice.TravelPassDialog
 import hu.szfvbus.ui.notice.UpdateDialog
 import hu.szfvbus.ui.planner.Endpoint
 import hu.szfvbus.ui.planner.PlannerScreen
@@ -411,6 +412,18 @@ fun SzfvBusAppUi(
                 },
             )
             // A kulcs miatt minden figyelmeztetés a szöveg elejéről indul.
+            // A bérletre vonatkozó kérdés saját, többlépéses ablakban jön.
+            queued == LaunchNotice.TravelPass -> key(queued.id) {
+                TravelPassDialog(
+                    position = closedNotices + 1,
+                    total = closedNotices + launchNotices.size,
+                    fromMenu = false,
+                    currentType = prefs.passType,
+                    currentApp = prefs.passApp,
+                    onDone = mapVm::setPass,
+                    onDismiss = { mapVm.hideNotice(queued.id) },
+                )
+            }
             queued != null -> key(queued.id) {
                 LaunchNoticeDialog(
                     notice = queued,

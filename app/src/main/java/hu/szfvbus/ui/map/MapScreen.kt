@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
@@ -103,6 +104,7 @@ import hu.szfvbus.data.effectiveAppIcon
 import hu.szfvbus.launcher.LauncherIcons
 import hu.szfvbus.data.ColorTheme
 import hu.szfvbus.data.effectiveColorTheme
+import hu.szfvbus.data.passAppToOpen
 import hu.szfvbus.data.ThemeMode
 import hu.szfvbus.ui.theme.previewColor
 import hu.szfvbus.data.model.GeoPoint
@@ -124,6 +126,9 @@ import hu.szfvbus.ui.common.rememberNow
 import hu.szfvbus.ui.dev.devStatusText
 import hu.szfvbus.ui.notice.CONTACT_EMAIL
 import hu.szfvbus.ui.notice.LiveCoverageMark
+import hu.szfvbus.ui.notice.PassMapButton
+import hu.szfvbus.ui.notice.PassRideButton
+import hu.szfvbus.ui.notice.TravelPassDialog
 import hu.szfvbus.ui.notice.UNOFFICIAL_TITLE
 import hu.szfvbus.util.DevClock
 import kotlinx.coroutines.launch
@@ -225,6 +230,7 @@ fun MapScreen(
     var longPressPoint by remember { mutableStateOf<GeoPoint?>(null) }
     var showAbout by remember { mutableStateOf(false) }
     var showTheme by remember { mutableStateOf(false) }
+    var showPass by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
     val toggleSheet: () -> Unit = {
@@ -385,6 +391,7 @@ fun MapScreen(
                         onToggleUpdates = { vm.setCheckUpdates(!prefs.checkUpdates) },
                         onAlerts = onOpenAlerts,
                         onTheme = { showTheme = true },
+                        onPass = { showPass = true },
                         onDev = onOpenDev,
                         onChangelog = onOpenChangelog,
                         onAbout = { showAbout = true },
@@ -397,13 +404,21 @@ fun MapScreen(
                 val margin = with(density) { 12.dp.roundToPx() }
                 val sheetTopPx = sheetTop?.roundToInt() ?: (screenHeightPx - peekPx)
                 if (sheetTopPx > screenHeightPx * 0.35f) {
-                    // Szemben a saját helyzet gombjával: nem minden busz követhető élőben.
-                    LiveCoverageMark(
-                        onClick = onLiveCoverageInfo,
-                        modifier = Modifier
+                    // Szemben a saját helyzet gombjával: a bérlet gombja (ha van elektronikus bérlet) a sarokban,
+                    // mellette a jel, hogy nem minden busz követhető élőben.
+                    val passApp = prefs.passAppToOpen
+                    Row(
+                        Modifier
                             .align(Alignment.TopStart)
-                            .offset { IntOffset(margin / 2, sheetTopPx - fabSize - margin) },
-                    )
+                            .offset { IntOffset(if (passApp != null) margin else margin / 2, sheetTopPx - fabSize - margin) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (passApp != null) {
+                            // Utazás közben feliratos, hogy ellenőrzéskor könnyű legyen megtalálni.
+                            if (riding) PassRideButton(passApp) else PassMapButton(passApp)
+                        }
+                        LiveCoverageMark(onClick = onLiveCoverageInfo)
+                    }
                     Column(
                         Modifier
                             .align(Alignment.TopEnd)
@@ -442,6 +457,21 @@ fun MapScreen(
                 }) { Text("Útvonal innen") }
             },
             icon = { Icon(Icons.Default.TripOrigin, contentDescription = null) },
+        )
+    }
+
+    if (showPass) {
+        TravelPassDialog(
+            position = 1,
+            total = 1,
+            fromMenu = true,
+            currentType = prefs.passType,
+            currentApp = prefs.passApp,
+            onDone = { type, app ->
+                showPass = false
+                vm.setPass(type, app)
+            },
+            onDismiss = { showPass = false },
         )
     }
 
@@ -697,6 +727,7 @@ private fun TopBar(
     onToggleUpdates: () -> Unit,
     onAlerts: () -> Unit,
     onTheme: () -> Unit,
+    onPass: () -> Unit,
     onDev: () -> Unit,
     onChangelog: () -> Unit,
     onAbout: () -> Unit,
@@ -776,6 +807,14 @@ private fun TopBar(
                         onClick = {
                             menuOpen = false
                             onToggleUpdates()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Bérlet") },
+                        leadingIcon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onPass()
                         },
                     )
                     DropdownMenuItem(

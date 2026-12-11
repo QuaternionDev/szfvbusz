@@ -18,6 +18,15 @@ sealed interface LaunchNotice {
         override val showOnce get() = true
     }
 
+    /**
+     * Egyszer megkérdezi, van-e bérlete a felhasználónak, és ha elektronikus, melyik alkalmazásban.
+     * A válasz vagy a kihagyás után többet nem jelenik meg; a menü Bérlet pontjában módosítható.
+     */
+    data object TravelPass : LaunchNotice {
+        override val id = "travel-pass"
+        override val showOnce get() = true
+    }
+
     /** Elindult a Pay&Go: egyes buszokon bankkártyával is lehet jegyet venni; ezeket kártya ikon jelöli. */
     data object PayAndGo : LaunchNotice {
         override val id = "pay-and-go"
@@ -39,9 +48,9 @@ sealed interface LaunchNotice {
 
 /**
  * A még megjelenítendő figyelmeztetések sorban: elsőként mindig az élő követésről szóló, utána (az első
- * indításkor) a nem hivatalos alkalmazásról szóló, majd a Pay&Go-ról szóló, a karácsonyi időszakban a
- * karácsonyi témáról szóló ([christmas]), végül a forgalmi változások. Kimarad, amit a felhasználó
- * elrejtett ([hidden]), vagy ebben a menetben már bezárt ([closed]).
+ * indításkor) a nem hivatalos alkalmazásról szóló és a bérletre vonatkozó kérdés, majd a Pay&Go-ról szóló,
+ * a karácsonyi időszakban a karácsonyi témáról szóló ([christmas]), végül a forgalmi változások. Kimarad,
+ * amit a felhasználó elrejtett ([hidden]), vagy ebben a menetben már bezárt ([closed]).
  */
 fun noticeQueue(
     alerts: List<Alert>,
@@ -49,7 +58,7 @@ fun noticeQueue(
     closed: Set<String>,
     christmas: LaunchNotice.Christmas? = null,
 ): List<LaunchNotice> =
-    (listOfNotNull(LaunchNotice.LiveCoverage, LaunchNotice.Unofficial, LaunchNotice.PayAndGo, christmas) +
+    (listOfNotNull(LaunchNotice.LiveCoverage, LaunchNotice.Unofficial, LaunchNotice.TravelPass, LaunchNotice.PayAndGo, christmas) +
         alerts.map(LaunchNotice::TrafficChange))
         .distinctBy { it.id }
         .filter { it.id !in hidden && it.id !in closed }

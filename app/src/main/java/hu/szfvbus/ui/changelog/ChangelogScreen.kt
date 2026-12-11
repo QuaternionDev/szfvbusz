@@ -56,6 +56,11 @@ val RELEASES = listOf(
         "0.6.3",
         title = "Adventi frissítés #3 🕯️",
         changes = listOf(
+            new(
+                "Bérlet (BÉTA): ha elektronikus bérleted van a Mobiljegy vagy a Simple alkalmazásban, a térkép bal alsó " +
+                    "sarkában lévő jegy gombbal egy koppintással megnyithatod, utazás közben pedig a Bérletem " +
+                    "gombbal. Az első indításkor rákérdezünk, később a menü Bérlet pontjában módosíthatod.",
+            ),
             improved(
                 "Felszállok: a leszállás előtt akkor is rezeg a telefon, ha közben másik alkalmazást használsz, " +
                     "vagy lezártad a képernyőt. Utazás közben egy értesítés mutatja a következő megállót, " +
