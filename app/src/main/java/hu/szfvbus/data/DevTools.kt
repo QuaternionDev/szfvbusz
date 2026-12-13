@@ -22,6 +22,8 @@ data class DevState(
     val fakeLocation: GeoPoint? = null,
     /** A futó utazásteszt járata, pl. „14 → Szedreskerti lakónegyed, Autóbusz-állomás 11:13”. */
     val rideTest: String? = null,
+    /** A futó járatfigyelés-teszt járata, pl. „32 → Lövölde utca, Szent István tér 7:42”. */
+    val watchTest: String? = null,
 ) {
     val isActive get() = this != DevState()
 }

@@ -11,7 +11,25 @@ object TimeUtil {
     val ZONE: ZoneId = ZoneId.of("Europe/Budapest")
 
     private val clock = DateTimeFormatter.ofPattern("HH:mm")
-    private val serviceDate = DateTimeFormatter.ofPattern("yyyyMMdd")
+    val serviceDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
+    private val serviceDate = serviceDateFormat
+    private val months = listOf("jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec.")
+    private val weekdays = listOf("hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat", "vasárnap")
+
+    /** A hét napjainak rövidítése (1 = hétfő … 7 = vasárnap). */
+    val WEEKDAY_SHORT = listOf("H", "K", "Sze", "Cs", "P", "Szo", "V")
+
+    /** "dec. 12., szombat" */
+    fun dayText(date: LocalDate): String =
+        "${months[date.monthValue - 1]} ${date.dayOfMonth}., ${weekdays[date.dayOfWeek.value - 1]}"
+
+    /** "hétköznap", "hétvégén", "minden nap", vagy a napok rövidítése: "H, Sze, P". */
+    fun daysText(days: Set<Int>): String = when (days) {
+        (1..7).toSet() -> "minden nap"
+        (1..5).toSet() -> "hétköznap"
+        setOf(6, 7) -> "hétvégén"
+        else -> days.sorted().joinToString(", ") { WEEKDAY_SHORT[it - 1] }
+    }
     private val isoDate = DateTimeFormatter.ofPattern("yyyy-MM-dd")
     private val isoTime = DateTimeFormatter.ofPattern("HH:mm:ss")
 

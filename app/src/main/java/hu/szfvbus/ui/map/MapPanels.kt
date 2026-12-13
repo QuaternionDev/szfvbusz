@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.Accessible
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.GpsNotFixed
+import androidx.compose.material.icons.filled.NotificationAdd
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -344,6 +345,7 @@ fun TripPanel(
     onPayAndGoInfo: () -> Unit,
     onStopClick: (stopId: String) -> Unit,
     onLineClick: (routeId: String) -> Unit,
+    onWatch: (TripDetails) -> Unit,
     onClose: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -382,6 +384,16 @@ fun TripPanel(
                     )
                 },
                 actions = {
+                    // Járatfigyelés: az Egyéni értesítésekben nyílik meg, ezzel a járattal kitöltve.
+                    if (details != null && details.stops.size > 1) {
+                        IconButton(onClick = { onWatch(details) }) {
+                            Icon(
+                                Icons.Default.NotificationAdd,
+                                contentDescription = "Járatfigyelés",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     if (vehicle != null) {
                         IconButton(onClick = onFollow) {
                             Icon(

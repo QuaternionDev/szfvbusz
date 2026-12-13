@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Járatfigyelés: a pontos figyelés ébresztője, és újraütemezés a telefon újraindítása után. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- A Bérletem gomb ezeket az alkalmazásokat nyitja meg; Android 11-től csak a felsoroltak láthatók. -->
     <queries>
@@ -74,6 +77,32 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Transit ride guidance: tracks the bus the user boarded and vibrates before the stop where they get off." />
         </service>
+
+        <!--
+            A pontos járatfigyelés az indulás előtti fél órában: lezárt telefonnál is pár másodpercen belül
+            szól, amikor a figyelt busz élőben követhető lesz.
+        -->
+        <service
+            android:name=".watch.TripWatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Trip watch: in the half hour before a departure the user chose, polls the transit API and notifies when the bus becomes trackable live or departs." />
+        </service>
+
+        <!-- A járatfigyelés ébresztője, és az újraütemezés újraindítás, frissítés vagy időátállítás után. -->
+        <receiver
+            android:name=".watch.TripWatchReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- A kedvenc megállók widgetje (BÉTA). -->
         <receiver

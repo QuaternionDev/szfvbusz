@@ -222,6 +222,8 @@ data class TripDetails(
     val wheelchair: Boolean,
     val shape: List<GeoPoint>,
     val stops: List<TripStop>,
+    /** Az üzemnap kezdete (epoch másodperc); 0, ha nem ismert. */
+    val serviceDay: Long = 0,
 ) {
     val isRealtime get() = stops.any { it.isRealtime }
 

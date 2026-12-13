@@ -81,6 +81,8 @@ import hu.szfvbus.ui.search.SearchScreen
 import hu.szfvbus.ui.theme.SzfvBusTheme
 import hu.szfvbus.ui.theme.christmasNavContainer
 import hu.szfvbus.ui.timetable.TimetableScreen
+import hu.szfvbus.ui.watch.CustomNotificationsScreen
+import hu.szfvbus.ui.watch.WatchDraft
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -99,7 +101,12 @@ sealed interface Overlay {
     data object Alerts : Overlay
     data object Developer : Overlay
     data object Changelog : Overlay
+    /** Egyéni értesítések; a [draft] egy járat paneljéről kitöltött járatfigyelés. */
+    data class CustomNotifications(val draft: WatchDraft?) : Overlay
 }
+
+/** Egy járat megnyitása kívülről (a járatfigyelés értesítéséről). */
+data class TripRequest(val tripId: String, val serviceDay: Long?)
 
 /** Egy megálló megnyitása kívülről (a widgetről); a [stopId] peron iránya kerül előre. */
 data class StopRequest(val name: String, val stopId: String?)
@@ -112,6 +119,8 @@ data class StopRequest(val name: String, val stopId: String?)
 fun SzfvBusAppUi(
     openAlertsRequests: StateFlow<Int> = MutableStateFlow(0),
     openStopRequests: MutableStateFlow<StopRequest?> = MutableStateFlow(null),
+    openTripRequests: MutableStateFlow<TripRequest?> = MutableStateFlow(null),
+    openWatchesRequests: StateFlow<Int> = MutableStateFlow(0),
 ) {
     val mapVm: MapViewModel = viewModel(factory = appViewModelFactory { MapViewModel(it) })
     val appPrefs = mapVm.prefs.collectAsStateWithLifecycle().value
@@ -190,7 +199,7 @@ fun SzfvBusAppUi(
             tab = Tab.MAP
             action()
         }
-        val openDeparture: (Departure) -> Unit = { dep -> showOnMap { mapVm.selectTrip(dep.tripId, dep.serviceDay) } }
+        val openDeparture: (Departure) -> Unit = { dep -> showOnMap { mapVm.selectTrip(dep.tripId, dep.serviceDay, dep.stopId) } }
         val boardDeparture: (Departure) -> Unit = { dep -> showOnMap { mapVm.startRide(dep) } }
         val openStopGroup: (name: String, stopId: String?) -> Unit = { name, stopId ->
             showOnMap { mapVm.selectStopGroup(name, stopId) }
@@ -208,6 +217,24 @@ fun SzfvBusAppUi(
             if (openAlerts > 0) {
                 overlays.clear()
                 overlays += Overlay.Alerts
+            }
+        }
+
+        // A járatfigyelés értesítésére koppintva a járat nyílik meg a térképen.
+        val openTrip by openTripRequests.collectAsStateWithLifecycle()
+        LaunchedEffect(openTrip) {
+            val request = openTrip ?: return@LaunchedEffect
+            // Utazás közben az értesítés nem szakítja meg a navigációt.
+            if (mapVm.selection.value !is Selection.Ride) {
+                showOnMap { mapVm.selectTrip(request.tripId, request.serviceDay) }
+            }
+            openTripRequests.value = null
+        }
+        val openWatches by openWatchesRequests.collectAsStateWithLifecycle()
+        LaunchedEffect(openWatches) {
+            if (openWatches > 0) {
+                overlays.clear()
+                overlays += Overlay.CustomNotifications(null)
             }
         }
 
@@ -281,6 +308,7 @@ fun SzfvBusAppUi(
                     onOpenAlerts = { overlays += Overlay.Alerts },
                     onOpenDev = { overlays += Overlay.Developer },
                     onOpenChangelog = { overlays += Overlay.Changelog },
+                    onOpenWatches = { draft -> overlays += Overlay.CustomNotifications(draft) },
                     onLiveCoverageInfo = { openedNotice = LaunchNotice.LiveCoverage },
                     onPayAndGoInfo = { openedNotice = LaunchNotice.PayAndGo },
                     onPlanFrom = { place ->
@@ -386,6 +414,9 @@ fun SzfvBusAppUi(
                         onOpenAlerts = { overlays += Overlay.Alerts },
                     )
                     Overlay.Changelog -> ChangelogScreen(onBack = close)
+                    is Overlay.CustomNotifications -> key(overlay) {
+                        CustomNotificationsScreen(draft = overlay.draft, onBack = close)
+                    }
                 }
             }
         }

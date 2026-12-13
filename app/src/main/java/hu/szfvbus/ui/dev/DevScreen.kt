@@ -62,8 +62,13 @@ import hu.szfvbus.ride.RideAlerts
 import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.rememberNow
 import hu.szfvbus.ui.map.MapViewModel
+import hu.szfvbus.ui.map.Selection
 import hu.szfvbus.util.DevClock
 import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.util.userMessage
+import hu.szfvbus.watch.TripWatchEngine
+import hu.szfvbus.watch.TripWatchScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.Instant
@@ -86,6 +91,7 @@ fun devStatusText(): String? {
         if (dev.boardAnyDeparture) add("felszállás bármikor")
         if (dev.testAlertLine != null) add("teszt hír: ${dev.testAlertLine}")
         if (dev.rideTest != null) add("utazásteszt") else if (dev.fakeLocation != null) add("hamis helyzet")
+        if (dev.watchTest != null) add("járatfigyelés-teszt")
     }
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }
@@ -109,6 +115,8 @@ fun DevScreen(vm: MapViewModel, onBack: () -> Unit, onOpenAlerts: () -> Unit) {
     val now = rememberNow(1_000)
     val net = (network as? Load.Success)?.data
     var rideTestSpeed by remember { mutableDoubleStateOf(10.0) }
+    var watchTestSpeed by remember { mutableDoubleStateOf(10.0) }
+    val watches by container.prefs.tripWatches.collectAsStateWithLifecycle(emptyList())
 
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     // Az oldal másodpercenként frissül, így az óra változása is látszik.
@@ -238,6 +246,85 @@ fun DevScreen(vm: MapViewModel, onBack: () -> Unit, onOpenAlerts: () -> Unit) {
             }
 
             item {
+                Section(
+                    "Járatfigyelés",
+                    "Az egyéni értesítések tesztjei. Az előnézet kitalált adatokkal mutatja az értesítéseket. A valódi " +
+                        "teszt egy hamarosan induló helyi járat egyik megállóját figyeli: az óra a járat indulása elé " +
+                        "ugrik, és a pontos figyelés végigköveti, amíg a busz el nem hagyja a megállót. A térképen " +
+                        "nyitott megállóból indul, különben a legforgalmasabból. A késés-teszttel élő adatként fut.",
+                ) {
+                    Info("Figyelések", "${watches.size} db, ${watches.count { it.enabled }} bekapcsolva")
+                    Info("Pontos ébresztő", if (TripWatchScheduler.canScheduleExact(context)) "engedélyezve" else "nincs (takarékos)")
+                    Text("Előnézet", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        WatchDevTests.Preview.entries.forEach { kind ->
+                            SmallButton(kind.label) {
+                                if (AlertNotifier.canNotify(context)) WatchDevTests.preview(context, kind) else toast("Nincs értesítési engedély")
+                            }
+                        }
+                        SmallButton("Végigjátszás") {
+                            if (AlertNotifier.canNotify(context)) {
+                                WatchDevTests.playDemo(context, container.scope)
+                                toast("3 másodpercenként fogynak a megállók")
+                            } else {
+                                toast("Nincs értesítési engedély")
+                            }
+                        }
+                    }
+                    Text("Valódi teszt", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(1.0, 5.0, 10.0).forEach { speed ->
+                            FilterChip(
+                                selected = watchTestSpeed == speed,
+                                onClick = { watchTestSpeed = speed },
+                                label = { Text("${speed.toInt()}×") },
+                            )
+                        }
+                    }
+                    dev.watchTest?.let { Info("Fut", it) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            val group = (vm.selection.value as? Selection.StopGroup)?.name
+                            scope.launch {
+                                val (started, message) = try {
+                                    WatchDevTests.startLive(context, container, group, watchTestSpeed)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    false to e.userMessage()
+                                }
+                                toast(message)
+                                if (started) vm.retrySelection()
+                            }
+                        }) { Text(if (dev.watchTest == null) "Valódi teszt indítása" else "Újraindítás") }
+                        if (dev.watchTest != null) {
+                            OutlinedButton(onClick = {
+                                scope.launch {
+                                    WatchDevTests.stopLive(context, container)
+                                    vm.retrySelection()
+                                }
+                            }) { Text("Leállítás") }
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SmallButton("Ellenőrzés most") {
+                            scope.launch {
+                                val active = TripWatchEngine.tick(context)
+                                TripWatchScheduler.schedule(context)
+                                toast("Most ${active.size} indulást figyelünk")
+                            }
+                        }
+                        SmallButton("Lezárt indulások törlése") {
+                            scope.launch {
+                                container.prefs.clearWatchOccurrences()
+                                toast("A már lezárt indulásokról újra szólunk")
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
                 Section("Késés", "Minden várható időhöz hozzáadva, mintha a buszok késnének.") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(0, -2, 2, 5, 15).forEach { min ->
@@ -338,6 +425,7 @@ fun DevScreen(vm: MapViewModel, onBack: () -> Unit, onOpenAlerts: () -> Unit) {
                             vm.checkForUpdate(force = true) { toast(it) }
                         }
                         SmallButton("Tesztek alaphelyzetbe") {
+                            container.scope.launch { WatchDevTests.stopLive(context, container) }
                             DevTools.reset()
                             DevClock.reset()
                             clockChanged()
@@ -362,6 +450,7 @@ fun DevScreen(vm: MapViewModel, onBack: () -> Unit, onOpenAlerts: () -> Unit) {
             item {
                 Button(
                     onClick = {
+                        container.scope.launch { WatchDevTests.stopLive(context, container) }
                         DevClock.reset()
                         vm.setDevMode(false)
                         vm.retrySelection()

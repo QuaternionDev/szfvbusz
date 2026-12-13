@@ -12,6 +12,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 
 private val Context.dataStore by preferencesDataStore(name = "prefs")
 
@@ -132,6 +134,51 @@ class UserPrefs(private val context: Context) {
     private val appIconKey = stringPreferencesKey("app_icon")
     private val passTypeKey = stringPreferencesKey("pass_type")
     private val passAppKey = stringPreferencesKey("pass_app")
+    private val tripWatchesKey = stringPreferencesKey("trip_watches")
+    private val tripWatchDoneKey = stringSetPreferencesKey("trip_watch_done")
+    private val watchJson = Json { ignoreUnknownKeys = true }
+    private val watchListSerializer = ListSerializer(TripWatch.serializer())
+
+    /** A beállított járatfigyelések (egyéni értesítések). */
+    val tripWatches: Flow<List<TripWatch>> = context.dataStore.data.map { decodeWatches(it[tripWatchesKey]) }
+
+    private fun decodeWatches(raw: String?): List<TripWatch> =
+        raw?.let { runCatching { watchJson.decodeFromString(watchListSerializer, it) }.getOrNull() }.orEmpty()
+
+    private suspend fun editWatches(change: (List<TripWatch>) -> List<TripWatch>) {
+        context.dataStore.edit { p ->
+            p[tripWatchesKey] = watchJson.encodeToString(watchListSerializer, change(decodeWatches(p[tripWatchesKey])))
+        }
+    }
+
+    /** Új figyelés, vagy a [TripWatch.id] szerint meglévő cseréje. */
+    suspend fun saveTripWatch(watch: TripWatch) = editWatches { list ->
+        if (list.any { it.id == watch.id }) list.map { if (it.id == watch.id) watch else it } else list + watch
+    }
+
+    suspend fun removeTripWatches(ids: Set<String>) {
+        if (ids.isNotEmpty()) editWatches { list -> list.filter { it.id !in ids } }
+    }
+
+    suspend fun setTripWatchEnabled(id: String, enabled: Boolean) = editWatches { list ->
+        list.map { if (it.id == id) it.copy(enabled = enabled) else it }
+    }
+
+    /** A lezárt és a már bejelentett indulások kulcsai, lásd [WatchOccurrence.key] és [WatchOccurrence.stageKey]. */
+    suspend fun doneWatchOccurrences(): Set<String> = context.dataStore.data.first()[tripWatchDoneKey].orEmpty()
+
+    /** Megjegyez egy indulás-kulcsot; a [keepFrom] üzemnapnál (yyyyMMdd) régebbi kulcsok közben kikerülnek. */
+    suspend fun markWatchOccurrence(key: String, keepFrom: String) {
+        context.dataStore.edit { p ->
+            val kept = p[tripWatchDoneKey].orEmpty().filter { it.substringAfter('@') >= keepFrom }
+            p[tripWatchDoneKey] = (kept + key).toSet()
+        }
+    }
+
+    /** Elfelejti a lezárt és bejelentett indulásokat (fejlesztői teszthez), így újra szólhatunk róluk. */
+    suspend fun clearWatchOccurrences() {
+        context.dataStore.edit { it.remove(tripWatchDoneKey) }
+    }
 
     val prefs: Flow<Prefs> = context.dataStore.data.map { p ->
         Prefs(

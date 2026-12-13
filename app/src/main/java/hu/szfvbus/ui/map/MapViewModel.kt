@@ -67,7 +67,8 @@ sealed interface Selection {
     data object None : Selection
     /** A [stopId] a peron, amelyre a felhasználó koppintott; az iránya kerül előre. */
     data class StopGroup(val name: String, val stopId: String? = null) : Selection
-    data class Trip(val tripId: String, val vehicleId: String?, val serviceDate: LocalDate?) : Selection
+    /** A [stopId] a megálló, ahonnan a járatot megnyitották (ha onnan), a járatfigyelés ezt javasolja. */
+    data class Trip(val tripId: String, val vehicleId: String?, val serviceDate: LocalDate?, val stopId: String? = null) : Selection
     data class Line(val routeId: String) : Selection
     data class Route(val itinerary: Itinerary) : Selection
 
@@ -534,11 +535,11 @@ class MapViewModel(container: AppContainer) : ViewModel() {
         _camera.tryEmit(CameraCommand.Follow(v.id))
     }
 
-    fun selectTrip(tripId: String, serviceDay: Long?) {
+    fun selectTrip(tripId: String, serviceDay: Long?, stopId: String? = null) {
         val date = serviceDay?.let { TimeUtil.serviceDateOf(it) }
         val vehicle = allVehicles.value.firstOrNull { it.tripId == tripId }
         _trip.value = Load.Loading
-        _selection.value = Selection.Trip(tripId, vehicle?.id, date)
+        _selection.value = Selection.Trip(tripId, vehicle?.id, date, stopId)
         if (vehicle != null) {
             _follow.value = true
             _camera.tryEmit(CameraCommand.Follow(vehicle.id))

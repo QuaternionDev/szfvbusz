@@ -61,6 +61,11 @@ val RELEASES = listOf(
                     "sarkában lévő jegy gombbal egy koppintással megnyithatod, utazás közben pedig a Bérletem " +
                     "gombbal. Az első indításkor rákérdezünk, később a menü Bérlet pontjában módosíthatod.",
             ),
+            new(
+                "Egyéni értesítések (BÉTA): járatfigyelés. Válassz ki egy buszt (a menüben, vagy egy járat paneljén " +
+                    "a harang gombbal), és szólunk, amikor elindul, utána pedig az értesítés mutatja, hány megálló és " +
+                    "mennyi idő van még hátra a megállódig. Lehet egyszeri vagy rendszeres.",
+            ),
             improved(
                 "Felszállok: a leszállás előtt akkor is rezeg a telefon, ha közben másik alkalmazást használsz, " +
                     "vagy lezártad a képernyőt. Utazás közben egy értesítés mutatja a következő megállót, " +

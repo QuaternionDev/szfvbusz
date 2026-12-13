@@ -10,6 +10,9 @@ import hu.szfvbus.notify.AlertCheckWorker
 import hu.szfvbus.notify.AlertNotifier
 import hu.szfvbus.ui.StopRequest
 import hu.szfvbus.ui.SzfvBusAppUi
+import hu.szfvbus.ui.TripRequest
+import hu.szfvbus.watch.TripWatchNotifier
+import hu.szfvbus.watch.TripWatchScheduler
 import hu.szfvbus.widget.FavoritesWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -21,6 +24,12 @@ class AppActivity : ComponentActivity() {
     /** A widgetről megnyitott megálló, amíg a térkép meg nem nyitja. */
     private val openStopRequests = MutableStateFlow<StopRequest?>(null)
 
+    /** A járatfigyelés értesítéséről megnyitott járat, amíg a térkép meg nem nyitja. */
+    private val openTripRequests = MutableStateFlow<TripRequest?>(null)
+
+    /** A járatfigyelés értesítéseire koppintások száma, amelyek az Egyéni értesítéseket nyitják meg. */
+    private val openWatchesRequests = MutableStateFlow(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -29,7 +38,10 @@ class AppActivity : ComponentActivity() {
             // Friss hírek azonnal, a következő időszakos ellenőrzés kivárása nélkül.
             AlertCheckWorker.runNow(this)
         }
-        setContent { SzfvBusAppUi(openAlertsRequests, openStopRequests) }
+        // A figyelések ébresztői a frissítés vagy egy elmaradt újraindítás után is beállnak.
+        val container = (application as SzfvBusApp).container
+        container.scope.launch { TripWatchScheduler.schedule(applicationContext) }
+        setContent { SzfvBusAppUi(openAlertsRequests, openStopRequests, openTripRequests, openWatchesRequests) }
     }
 
     override fun onStop() {
@@ -52,6 +64,15 @@ class AppActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(AlertNotifier.EXTRA_OPEN_ALERTS, false) == true) {
             intent.removeExtra(AlertNotifier.EXTRA_OPEN_ALERTS)
             openAlertsRequests.value++
+        }
+        intent?.getStringExtra(TripWatchNotifier.EXTRA_OPEN_TRIP_ID)?.let { tripId ->
+            val day = intent.getLongExtra(TripWatchNotifier.EXTRA_OPEN_TRIP_DAY, 0).takeIf { it > 0 }
+            openTripRequests.value = TripRequest(tripId, day)
+            intent.removeExtra(TripWatchNotifier.EXTRA_OPEN_TRIP_ID)
+        }
+        if (intent?.getBooleanExtra(TripWatchNotifier.EXTRA_OPEN_WATCHES, false) == true) {
+            intent.removeExtra(TripWatchNotifier.EXTRA_OPEN_WATCHES)
+            openWatchesRequests.value++
         }
         if (intent?.action == FavoritesWidget.ACTION_OPEN_STOP) {
             intent.getStringExtra(FavoritesWidget.EXTRA_STOP_NAME)?.let { name ->

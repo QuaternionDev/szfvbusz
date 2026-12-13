@@ -350,6 +350,7 @@ class TransitRepository(
             wheelchair = t.wheelchairAccessible == "POSSIBLE",
             shape = Polyline.decode(t.pattern?.patternGeometry?.points),
             stops = stops,
+            serviceDay = t.stoptimesForDate.firstNotNullOfOrNull { it.serviceDay } ?: 0,
         )
     }
 

@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.NotificationAdd
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
@@ -132,6 +133,8 @@ import hu.szfvbus.ui.notice.TravelPassDialog
 import hu.szfvbus.ui.notice.UNOFFICIAL_TITLE
 import hu.szfvbus.util.DevClock
 import kotlinx.coroutines.launch
+import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.ui.watch.WatchDraft
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,6 +148,7 @@ fun MapScreen(
     onOpenAlerts: () -> Unit,
     onOpenDev: () -> Unit,
     onOpenChangelog: () -> Unit,
+    onOpenWatches: (WatchDraft?) -> Unit,
     onLiveCoverageInfo: () -> Unit,
     onPayAndGoInfo: () -> Unit,
     onPlanFrom: (Place) -> Unit,
@@ -361,6 +365,7 @@ fun MapScreen(
                         now = now,
                         onOpenTimetable = onOpenTimetable,
                         onPayAndGoInfo = onPayAndGoInfo,
+                        onOpenWatches = onOpenWatches,
                         onToggleSheet = toggleSheet,
                     )
                 }
@@ -392,6 +397,7 @@ fun MapScreen(
                         onAlerts = onOpenAlerts,
                         onTheme = { showTheme = true },
                         onPass = { showPass = true },
+                        onWatches = { onOpenWatches(null) },
                         onDev = onOpenDev,
                         onChangelog = onOpenChangelog,
                         onAbout = { showAbout = true },
@@ -728,6 +734,7 @@ private fun TopBar(
     onAlerts: () -> Unit,
     onTheme: () -> Unit,
     onPass: () -> Unit,
+    onWatches: () -> Unit,
     onDev: () -> Unit,
     onChangelog: () -> Unit,
     onAbout: () -> Unit,
@@ -807,6 +814,14 @@ private fun TopBar(
                         onClick = {
                             menuOpen = false
                             onToggleUpdates()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Egyéni értesítések") },
+                        leadingIcon = { Icon(Icons.Default.NotificationAdd, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onWatches()
                         },
                     )
                     DropdownMenuItem(
@@ -911,6 +926,7 @@ private fun SheetContent(
     now: Long,
     onOpenTimetable: (groupName: String, routeId: String?) -> Unit,
     onPayAndGoInfo: () -> Unit,
+    onOpenWatches: (WatchDraft?) -> Unit,
     onToggleSheet: () -> Unit,
 ) {
     val net = (network as? Load.Success)?.data
@@ -936,7 +952,7 @@ private fun SheetContent(
             onFavorite = { vm.toggleFavoriteStop(selection.name) },
             onFavoriteDirection = vm::toggleFavoriteDirection,
             onTimetable = { onOpenTimetable(selection.name, null) },
-            onDepartureClick = { vm.selectTrip(it.tripId, it.serviceDay) },
+            onDepartureClick = { vm.selectTrip(it.tripId, it.serviceDay, it.stopId) },
             onBoard = vm::startRide,
             onClose = vm::clearSelection,
             onRetry = vm::retrySelection,
@@ -951,6 +967,11 @@ private fun SheetContent(
             onPayAndGoInfo = onPayAndGoInfo,
             onStopClick = vm::selectStop,
             onLineClick = vm::selectLine,
+            onWatch = { details ->
+                val stopName = selection.stopId?.let { (network as? Load.Success)?.data?.stops?.get(it)?.name }
+                WatchDraft.fromTrip(details, selection.serviceDate, selection.stopId, stopName, TimeUtil.nowSec())
+                    ?.let(onOpenWatches)
+            },
             onClose = vm::clearSelection,
             onRetry = vm::retrySelection,
         )
