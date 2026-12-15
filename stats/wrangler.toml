@@ -3,6 +3,12 @@ name = "szfvbusz-stats"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
+# Saját cím a quaternion.hu alatt; a workers.dev cím ki van kapcsolva.
+workers_dev = false
+routes = [
+  { pattern = "szfvbusz-stats.quaternion.hu", custom_domain = true },
+]
+
 # Nincs naplózás: a kérések adatai (például az IP-cím) sehol nem maradnak meg.
 [observability]
 enabled = false
@@ -10,5 +16,5 @@ enabled = false
 [[d1_databases]]
 binding = "DB"
 database_name = "szfvbusz-stats"
-# A `npx wrangler d1 create szfvbusz-stats` parancs írja ki; ide kell bemásolni.
-database_id = "IDE_JON_AZ_ADATBAZIS_AZONOSITOJA"
+# A `npx wrangler d1 create szfvbusz-stats` parancs írta ki.
+database_id = "a531062c-98fb-4730-a42c-b573bc24b394"

@@ -32,10 +32,10 @@ npx wrangler login                                   # böngészőben belépés 
 npx wrangler d1 create szfvbusz-stats                # kiírja a database_id-t: másold a wrangler.toml-ba
 npx wrangler d1 execute szfvbusz-stats --remote --file schema.sql
 npx wrangler secret put STATS_KEY                    # a /stats titkos kulcsa, bármilyen hosszú véletlen szöveg
-npx wrangler deploy                                  # kiírja a címet: https://szfvbusz-stats.<fiók>.workers.dev
+npx wrangler deploy                                  # a wrangler.toml szerinti saját címre: szfvbusz-stats.quaternion.hu
 ```
 
-A kiírt cím `/ping` végű változata kerül a `UsageStats.ENDPOINT` állandóba.
+A cím `/ping` végű változata a `UsageStats.ENDPOINT` állandó. A `workers.dev` cím ki van kapcsolva.
 
 Helyi kipróbálás fiók nélkül: `npx wrangler d1 execute szfvbusz-stats --local --file schema.sql`,
 egy `.dev.vars` fájl `STATS_KEY=...` sorral, majd `npx wrangler dev --local`.

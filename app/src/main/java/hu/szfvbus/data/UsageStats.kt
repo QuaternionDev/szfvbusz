@@ -84,11 +84,8 @@ class UsageStats(private val context: Context, private val http: OkHttpClient, p
     companion object {
         private const val TAG = "UsageStats"
 
-        /**
-         * A számláló címe. Üresen nem megy jelzés; a Cloudflare Worker telepítése után kerül ide a címe
-         * (lásd stats/README.md).
-         */
-        const val ENDPOINT = ""
+        /** A számláló címe (lásd stats/README.md); üresen nem megy jelzés. */
+        const val ENDPOINT = "https://szfvbusz-stats.quaternion.hu/ping"
 
         // A napváltás a felhasználó idejében, a fejlesztői órától függetlenül.
         private val ZONE: ZoneId = TimeUtil.ZONE
