@@ -47,6 +47,8 @@ data class Prefs(
     val passType: PassType? = null,
     /** Az elektronikus bérletet tároló alkalmazás; null, ha nincs megadva. */
     val passApp: PassApp? = null,
+    /** A névtelen használati statisztika (lásd [UsageStats]); a menüben kikapcsolható. */
+    val usageStats: Boolean = true,
 )
 
 /** A felhasználó bérlete. */
@@ -136,6 +138,10 @@ class UserPrefs(private val context: Context) {
     private val passAppKey = stringPreferencesKey("pass_app")
     private val tripWatchesKey = stringPreferencesKey("trip_watches")
     private val tripWatchDoneKey = stringSetPreferencesKey("trip_watch_done")
+    private val usageStatsKey = booleanPreferencesKey("usage_stats")
+    private val statsLastDayKey = stringPreferencesKey("stats_last_day")
+    private val statsLastMonthKey = stringPreferencesKey("stats_last_month")
+    private val statsSentEverKey = booleanPreferencesKey("stats_sent_ever")
     private val watchJson = Json { ignoreUnknownKeys = true }
     private val watchListSerializer = ListSerializer(TripWatch.serializer())
 
@@ -198,7 +204,33 @@ class UserPrefs(private val context: Context) {
             appIcon = AppIcon.entries.firstOrNull { it.name == p[appIconKey] },
             passType = PassType.entries.firstOrNull { it.name == p[passTypeKey] },
             passApp = PassApp.entries.firstOrNull { it.name == p[passAppKey] },
+            usageStats = p[usageStatsKey] ?: true,
         )
+    }
+
+    suspend fun setUsageStats(value: Boolean) {
+        context.dataStore.edit { it[usageStatsKey] = value }
+    }
+
+    /** A statisztika állapota: be van-e kapcsolva, látta-e a felhasználó a tájékoztatót, és mikor ment jelzés. */
+    suspend fun statsState(): StatsState {
+        val p = context.dataStore.data.first()
+        return StatsState(
+            enabled = p[usageStatsKey] ?: true,
+            noticeSeen = hu.szfvbus.data.model.LaunchNotice.UsageStats.id in p[hiddenNoticesKey].orEmpty(),
+            lastDay = p[statsLastDayKey],
+            lastMonth = p[statsLastMonthKey],
+            sentEver = p[statsSentEverKey] ?: false,
+        )
+    }
+
+    /** Egy sikeresen elküldött jelzés napja (yyyy-MM-dd) és hónapja (yyyy-MM). */
+    suspend fun markStatsSent(day: String, month: String) {
+        context.dataStore.edit {
+            it[statsLastDayKey] = day
+            it[statsLastMonthKey] = month
+            it[statsSentEverKey] = true
+        }
     }
 
     /**

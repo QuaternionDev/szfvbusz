@@ -388,6 +388,7 @@ fun MapScreen(
                         showIntercity = prefs.showIntercity,
                         notifyAlerts = prefs.notifyAlerts,
                         checkUpdates = prefs.checkUpdates,
+                        usageStats = prefs.usageStats,
                         devMode = prefs.devMode,
                         // Minden óraütéskor újraolvasva.
                         devStatus = if (prefs.devMode && now > 0) devStatusText() else null,
@@ -399,6 +400,7 @@ fun MapScreen(
                         onToggleIntercity = { vm.setShowIntercity(!prefs.showIntercity) },
                         onToggleNotify = { vm.setNotifyAlerts(!prefs.notifyAlerts) },
                         onToggleUpdates = { vm.setCheckUpdates(!prefs.checkUpdates) },
+                        onToggleUsageStats = { vm.setUsageStats(!prefs.usageStats) },
                         onAlerts = onOpenAlerts,
                         onTheme = { showTheme = true },
                         onPass = { showPass = true },
@@ -718,7 +720,9 @@ private fun AboutText() {
         "Menetrend és járműadatok: MÁV-csoport (MÁV Plusz utazástervező). " +
             "Térkép: OpenFreeMap, © OpenMapTiles, © OpenStreetMap közreműködők. " +
             "Címkeresés: Photon (komoot).\n\n" +
-            "Forgalmi változások: MÁVINFORM (mavcsoport.hu).",
+            "Forgalmi változások: MÁVINFORM (mavcsoport.hu).\n\n" +
+            "Névtelen statisztika: naponta legfeljebb egy jelzés a platformmal és a verziószámmal, azonosító és " +
+            "helyadat nélkül. A menü Névtelen statisztika pontjában kikapcsolható.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -729,6 +733,7 @@ private fun TopBar(
     showIntercity: Boolean,
     notifyAlerts: Boolean,
     checkUpdates: Boolean,
+    usageStats: Boolean,
     devMode: Boolean,
     devStatus: String?,
     offline: Boolean,
@@ -738,6 +743,7 @@ private fun TopBar(
     onToggleIntercity: () -> Unit,
     onToggleNotify: () -> Unit,
     onToggleUpdates: () -> Unit,
+    onToggleUsageStats: () -> Unit,
     onAlerts: () -> Unit,
     onTheme: () -> Unit,
     onPass: () -> Unit,
@@ -821,6 +827,14 @@ private fun TopBar(
                         onClick = {
                             menuOpen = false
                             onToggleUpdates()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Névtelen statisztika") },
+                        leadingIcon = { Checkbox(checked = usageStats, onCheckedChange = null) },
+                        onClick = {
+                            menuOpen = false
+                            onToggleUsageStats()
                         },
                     )
                     DropdownMenuItem(

@@ -77,6 +77,14 @@ szövege a telefonon tárolódik (az előbbiek egy napig).
 Az alkalmazás induláskor, naponta legfeljebb egyszer megnézi a GitHubon, van-e új verzió;
 ilyenkor a GitHub látja a telefon IP-címét. A menüben az „Új verzió keresése” pont kikapcsolja.
 
+**Névtelen használati statisztika** (v0.6.4-től): az alkalmazás naponta legfeljebb egyszer
+küld egy jelzést a saját számlálónknak (Cloudflare Worker, forrása a [`stats/`](stats/)
+mappában). A jelzésben csak a platform (Android), a verziószám, és két igen/nem érték van:
+a hónap első jelzése-e, és egy új telepítés első jelzése-e. Nincs benne azonosító, helyadat,
+kedvenc vagy keresés; a számláló csak napi összesítéseket tárol, az IP-címet nem. Az első
+jelzés előtt az alkalmazás tájékoztat róla, és a menü „Névtelen statisztika” pontjában
+bármikor kikapcsolható.
+
 > [!IMPORTANT]
 > **Nem hivatalos alkalmazás.** Az SzfvBusz független projekt, nem a MÁV-csoport vagy a
 > Volánbusz terméke, és nem áll kapcsolatban velük. Az adatokat a MÁV Plusz webes
@@ -126,6 +134,7 @@ app/src/main/java/hu/szfvbus/
   ui/changelog/                     változásnapló (az új verzió bejegyzése mindig legfelül)
   ui/nearby, lines, planner, favorites, search, timetable, alerts
 app/src/test/                       egységtesztek; a fixtures/ kitalált tesztadatok az API-k szerkezetével
+stats/                              a névtelen statisztika számlálója (Cloudflare Worker + D1)
 ```
 ## Licenc
 

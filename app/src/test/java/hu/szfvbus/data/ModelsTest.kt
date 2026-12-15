@@ -161,25 +161,28 @@ class ModelsTest {
         assertEquals(
             listOf(
                 LaunchNotice.LiveCoverage.id, LaunchNotice.Unofficial.id, LaunchNotice.TravelPass.id,
-                LaunchNotice.PayAndGo.id, "a", "b", "c",
+                LaunchNotice.PayAndGo.id, LaunchNotice.UsageStats.id, "a", "b", "c",
             ),
             noticeQueue(alerts, hidden = emptySet(), closed = emptySet()).map { it.id },
         )
         // Az elrejtett és a most bezárt figyelmeztetés kimarad, a sorrend nem változik.
         assertEquals(
-            listOf(LaunchNotice.LiveCoverage.id, LaunchNotice.TravelPass.id, LaunchNotice.PayAndGo.id, "c"),
+            listOf(
+                LaunchNotice.LiveCoverage.id, LaunchNotice.TravelPass.id, LaunchNotice.PayAndGo.id,
+                LaunchNotice.UsageStats.id, "c",
+            ),
             noticeQueue(alerts, setOf("a", LaunchNotice.Unofficial.id), setOf("b")).map { it.id },
         )
-        // Csak a nem hivatalos alkalmazásról szóló és a bérletre vonatkozó kérdés jelenik meg egyszer.
+        // Csak a nem hivatalos alkalmazásról szóló, a bérletre vonatkozó és a statisztikáról szóló jelenik meg egyszer.
         assertEquals(
-            listOf(LaunchNotice.Unofficial.id, LaunchNotice.TravelPass.id),
+            listOf(LaunchNotice.Unofficial.id, LaunchNotice.TravelPass.id, LaunchNotice.UsageStats.id),
             noticeQueue(emptyList(), emptySet(), emptySet()).filter { it.showOnce }.map { it.id },
         )
         val rest = noticeQueue(
             alerts,
             hidden = setOf(
                 LaunchNotice.LiveCoverage.id, LaunchNotice.Unofficial.id, LaunchNotice.TravelPass.id,
-                LaunchNotice.PayAndGo.id,
+                LaunchNotice.PayAndGo.id, LaunchNotice.UsageStats.id,
             ),
             closed = emptySet(),
         )

@@ -41,6 +41,15 @@ sealed interface LaunchNotice {
         override val showOnce get() = true
     }
 
+    /**
+     * A névtelen használati statisztikáról: mit küld az alkalmazás, és hogyan kapcsolható ki. Amíg ez meg
+     * nem jelent, jelzés sem megy (lásd [hu.szfvbus.data.UsageStats]).
+     */
+    data object UsageStats : LaunchNotice {
+        override val id = "usage-stats"
+        override val showOnce get() = true
+    }
+
     data class TrafficChange(val alert: Alert) : LaunchNotice {
         override val id get() = alert.id
     }
@@ -49,7 +58,8 @@ sealed interface LaunchNotice {
 /**
  * A még megjelenítendő figyelmeztetések sorban: elsőként mindig az élő követésről szóló, utána (az első
  * indításkor) a nem hivatalos alkalmazásról szóló és a bérletre vonatkozó kérdés, majd a Pay&Go-ról szóló,
- * a karácsonyi időszakban a karácsonyi témáról szóló ([christmas]), végül a forgalmi változások. Kimarad,
+ * a karácsonyi időszakban a karácsonyi témáról szóló ([christmas]), a névtelen statisztikáról szóló, végül a
+ * forgalmi változások. Kimarad,
  * amit a felhasználó elrejtett ([hidden]), vagy ebben a menetben már bezárt ([closed]).
  */
 fun noticeQueue(
@@ -58,7 +68,7 @@ fun noticeQueue(
     closed: Set<String>,
     christmas: LaunchNotice.Christmas? = null,
 ): List<LaunchNotice> =
-    (listOfNotNull(LaunchNotice.LiveCoverage, LaunchNotice.Unofficial, LaunchNotice.TravelPass, LaunchNotice.PayAndGo, christmas) +
+    (listOfNotNull(LaunchNotice.LiveCoverage, LaunchNotice.Unofficial, LaunchNotice.TravelPass, LaunchNotice.PayAndGo, christmas, LaunchNotice.UsageStats) +
         alerts.map(LaunchNotice::TrafficChange))
         .distinctBy { it.id }
         .filter { it.id !in hidden && it.id !in closed }

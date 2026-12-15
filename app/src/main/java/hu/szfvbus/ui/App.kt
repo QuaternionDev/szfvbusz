@@ -465,6 +465,19 @@ fun SzfvBusAppUi(
                     onDismiss = { mapVm.hideNotice(queued.id) },
                 )
             }
+            // A statisztikáról szóló a „Kikapcsolom” gombbal is bezárható; a válasz után küldhet jelzést.
+            queued == LaunchNotice.UsageStats -> key(queued.id) {
+                LaunchNoticeDialog(
+                    notice = queued,
+                    position = closedNotices + 1,
+                    total = closedNotices + launchNotices.size,
+                    canHide = false,
+                    onOk = { mapVm.answerUsageStats(keepOn = true) },
+                    onHide = {},
+                    onDecline = { mapVm.answerUsageStats(keepOn = false) },
+                    declineText = "Kikapcsolom",
+                )
+            }
             queued != null -> key(queued.id) {
                 LaunchNoticeDialog(
                     notice = queued,

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import hu.szfvbus.data.LocationRepository
 import hu.szfvbus.data.TransitRepository
+import hu.szfvbus.data.UsageStats
 import hu.szfvbus.data.UserPrefs
 import hu.szfvbus.data.api.GeocoderClient
 import hu.szfvbus.data.api.MavinformClient
@@ -47,6 +48,7 @@ class AppContainer(context: Context) {
     val prefs = UserPrefs(context)
     val location = LocationRepository(context)
     val updates = UpdateClient(http, json)
+    val stats = UsageStats(context.applicationContext, http, prefs)
 
     /** Rövid háttérmunkákhoz, amelyeknek egy képernyő bezárása után is be kell fejeződniük. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

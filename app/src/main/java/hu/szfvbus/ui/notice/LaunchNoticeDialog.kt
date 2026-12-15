@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Warning
@@ -127,6 +128,17 @@ private const val UNOFFICIAL_BODY =
         "<p>Hibát találtál, vagy kérdésed van? Írj a <b>$CONTACT_EMAIL</b> címre. Ezt a címet a Névjegyben " +
         "is megtalálod.</p>"
 
+private const val USAGE_STATS_TITLE = "Névtelen használati statisztika"
+
+private const val USAGE_STATS_BODY =
+    "<p>Szeretnénk tudni, nagyjából hányan használják az SzfvBuszt, és melyik verziót. Ezért az alkalmazás " +
+        "<b>naponta legfeljebb egyszer</b> küld egy rövid jelzést a saját számlálónknak.</p>" +
+        "<p>A jelzésben csak ennyi van: a <b>platform</b> (Android), a <b>verziószám</b>, és hogy ez-e a hónap " +
+        "első jelzése, illetve egy új telepítés első jelzése. <b>Nincs benne azonosító, helyadat, kedvenc vagy " +
+        "keresés</b>, az IP-címedet sem tároljuk. Csak napi összesítések készülnek belőle.</p>" +
+        "<p>Ha nem szeretnéd, kapcsold ki itt, vagy később bármikor a menü <b>Névtelen statisztika</b> " +
+        "pontjában.</p>"
+
 /** Kis sárga felkiáltójel a térképen, mindig látható; az élő követésről szóló figyelmeztetést nyitja meg. */
 @Composable
 fun LiveCoverageMark(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -150,7 +162,8 @@ fun LiveCoverageMark(onClick: () -> Unit, modifier: Modifier = Modifier) {
  * Teljes képernyős figyelmeztetés: ikon, cím, görgethető szöveg, alatta „Ne mutasd újra” és
  * „Rendben”. A [position] / [total] számláló több figyelmeztetésnél mutatja, hányadiknál tart a sor.
  * Ha van [onAction], a fő gomb azt indítja (például átvált a karácsonyi témára), a „Rendben” helyén
- * pedig „Most nem” áll.
+ * pedig „Most nem” áll. Ha van [onDecline], a „Rendben” fölött a [declineText] gombja jelenik meg
+ * (például a statisztika kikapcsolása).
  */
 @Composable
 fun LaunchNoticeDialog(
@@ -161,6 +174,8 @@ fun LaunchNoticeDialog(
     onOk: () -> Unit,
     onHide: () -> Unit,
     onAction: (() -> Unit)? = null,
+    onDecline: (() -> Unit)? = null,
+    declineText: String = "",
 ) {
     val context = LocalContext.current
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.86f
@@ -236,6 +251,17 @@ fun LaunchNoticeDialog(
             details = emptyList()
             url = null
             actionText = "Átváltok a karácsonyi témára"
+        }
+        LaunchNotice.UsageStats -> {
+            icon = Icons.Default.Insights
+            accent = MaterialTheme.colorScheme.primary
+            iconBackground = accent
+            iconTint = MaterialTheme.colorScheme.onPrimary
+            kicker = "ÚJ: STATISZTIKA"
+            title = USAGE_STATS_TITLE
+            body = USAGE_STATS_BODY
+            details = emptyList()
+            url = null
         }
         is LaunchNotice.TrafficChange -> {
             val alert = notice.alert
@@ -345,6 +371,12 @@ fun LaunchNoticeDialog(
                         Text(actionText)
                     }
                 } else {
+                    if (onDecline != null) {
+                        OutlinedButton(onClick = onDecline, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                            Text(declineText)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
                     Button(onClick = onOk, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                         Text("Rendben")
                     }

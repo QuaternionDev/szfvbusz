@@ -61,7 +61,7 @@ class ChristmasThemeTest {
         assertEquals(
             listOf(
                 LaunchNotice.LiveCoverage.id, LaunchNotice.Unofficial.id, LaunchNotice.TravelPass.id,
-                LaunchNotice.PayAndGo.id, notice.id,
+                LaunchNotice.PayAndGo.id, notice.id, LaunchNotice.UsageStats.id,
             ),
             noticeQueue(emptyList(), emptySet(), emptySet(), notice).map { it.id },
         )

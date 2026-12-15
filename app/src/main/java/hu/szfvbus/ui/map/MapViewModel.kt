@@ -96,6 +96,8 @@ class MapViewModel(container: AppContainer) : ViewModel() {
     private val userPrefs = container.prefs
     private val locationRepo = container.location
     private val updateClient = container.updates
+    private val stats = container.stats
+    private val appScope = container.scope
     private val simulator = VehicleSimulator(repo)
 
     // Egyszer, előre beolvasva, hogy a választott téma villanás nélkül, az első képkockától érvényes legyen.
@@ -836,6 +838,24 @@ class MapViewModel(container: AppContainer) : ViewModel() {
         viewModelScope.launch { userPrefs.setPass(type, app) }
     }
 
+    fun setUsageStats(on: Boolean) {
+        viewModelScope.launch { userPrefs.setUsageStats(on) }
+    }
+
+    /**
+     * A statisztikáról szóló tájékoztató bezárása; [keepOn] hamis, ha a „Kikapcsolom” gombot választották.
+     * Bekapcsolva a mai jelzés azonnal elmegy, nem csak a következő indításkor.
+     */
+    fun answerUsageStats(keepOn: Boolean) {
+        hideNotice(LaunchNotice.UsageStats.id)
+        appScope.launch {
+            if (!keepOn) userPrefs.setUsageStats(false)
+            // Megvárja, hogy a tájékoztató elrejtése mentődjön, mert a küldés ezt ellenőrzi.
+            userPrefs.prefs.first { LaunchNotice.UsageStats.id in it.hiddenNotices }
+            stats.sendIfDue()
+        }
+    }
+
     /** „Rendben”: a figyelmeztetés a következő indításkor újra megjelenik. */
     fun closeNotice(id: String) {
         closedNotices.update { it + id }
@@ -846,7 +866,7 @@ class MapViewModel(container: AppContainer) : ViewModel() {
         closedNotices.update { it + id }
         val current = (_alerts.value + launchAlerts.value.orEmpty()).map { it.id }.toSet() +
             LaunchNotice.LiveCoverage.id + LaunchNotice.Unofficial.id + LaunchNotice.TravelPass.id + LaunchNotice.PayAndGo.id +
-            LaunchNotice.Christmas(TimeUtil.today().year).id
+            LaunchNotice.Christmas(TimeUtil.today().year).id + LaunchNotice.UsageStats.id
         viewModelScope.launch { userPrefs.hideNotice(id, current) }
     }
 

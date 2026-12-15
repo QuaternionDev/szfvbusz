@@ -50,6 +50,13 @@ class AppActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // A névtelen statisztika napi jelzése; naponta csak az első előtérbe lépés küld.
+        val container = (application as SzfvBusApp).container
+        container.scope.launch { container.stats.sendIfDue() }
+    }
+
     override fun onStop() {
         super.onStop()
         // Az ikonváltás a háttérben történik, hogy a használt alias letiltása ne zárja be az alkalmazást.

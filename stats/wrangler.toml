@@ -1,0 +1,14 @@
+# Az SzfvBusz névtelen használati statisztikája (lásd README.md).
+name = "szfvbusz-stats"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Nincs naplózás: a kérések adatai (például az IP-cím) sehol nem maradnak meg.
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "szfvbusz-stats"
+# A `npx wrangler d1 create szfvbusz-stats` parancs írja ki; ide kell bemásolni.
+database_id = "IDE_JON_AZ_ADATBAZIS_AZONOSITOJA"
