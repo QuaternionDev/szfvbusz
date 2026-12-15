@@ -53,6 +53,26 @@ private fun fixed(text: String) = Change(ChangeKind.FIXED, text)
 /** Az eddigi összes verzió, a legújabb elöl. Az első mindig az éppen készülő verzió. */
 val RELEASES = listOf(
     Release(
+        "0.6.4",
+        title = "Adventi frissítés #4 🕯️",
+        changes = listOf(
+            new(
+                "Gyorsmenü: nyomd hosszan az alkalmazás ikonját, és egyből a Közelben, a Kedvencek vagy a Tervező " +
+                    "fület nyithatod meg.",
+            ),
+            new(
+                "Ünnepi menetrend: szenteste, karácsonykor, szilveszterkor és újévkor (és az előttük lévő napon) " +
+                    "egy sáv a térkép tetején figyelmeztet, hogy a buszok a szokásostól eltérően járnak. Az indulási " +
+                    "idők már az ünnepi menetrendet mutatják.",
+            ),
+            new(
+                "Névtelen használati statisztika: az alkalmazás naponta legfeljebb egyszer jelzi a verziószámát, " +
+                    "hogy lássuk, nagyjából hányan használják. Azonosító és helyadat nélkül; a menü Névtelen " +
+                    "statisztika pontjában kikapcsolható.",
+            ),
+        ),
+    ),
+    Release(
         "0.6.3",
         title = "Adventi frissítés #3 🕯️",
         changes = listOf(

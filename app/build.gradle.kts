@@ -30,8 +30,8 @@ android {
         applicationId = "hu.szfvbus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.6.3"
+        versionCode = 12
+        versionName = "0.6.4"
         // Az alapértelmezett indítóikon; a debug buildben a szürke debug ikon.
         manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
     }
