@@ -101,6 +101,8 @@ import hu.szfvbus.BuildConfig
 import hu.szfvbus.R
 import hu.szfvbus.data.AppIcon
 import hu.szfvbus.data.ChristmasSeason
+import hu.szfvbus.data.HolidayNotice
+import hu.szfvbus.data.holidayNoticeFor
 import hu.szfvbus.data.effectiveAppIcon
 import hu.szfvbus.launcher.LauncherIcons
 import hu.szfvbus.data.ColorTheme
@@ -390,6 +392,9 @@ fun MapScreen(
                         // Minden óraütéskor újraolvasva.
                         devStatus = if (prefs.devMode && now > 0) devStatusText() else null,
                         offline = vehicleError != null,
+                        // Az óraütések miatt éjfélkor magától a következő napra vált.
+                        holiday = holidayNoticeFor(TimeUtil.today())?.takeIf { it.id !in prefs.hiddenNotices },
+                        onCloseHoliday = vm::hideNotice,
                         onSearch = onOpenSearch,
                         onToggleIntercity = { vm.setShowIntercity(!prefs.showIntercity) },
                         onToggleNotify = { vm.setNotifyAlerts(!prefs.notifyAlerts) },
@@ -727,6 +732,8 @@ private fun TopBar(
     devMode: Boolean,
     devStatus: String?,
     offline: Boolean,
+    holiday: HolidayNotice?,
+    onCloseHoliday: (id: String) -> Unit,
     onSearch: () -> Unit,
     onToggleIntercity: () -> Unit,
     onToggleNotify: () -> Unit,
@@ -868,6 +875,9 @@ private fun TopBar(
                     )
                 }
             }
+        }
+        if (holiday != null) {
+            HolidayBanner(holiday, onClose = { onCloseHoliday(holiday.id) }, Modifier.padding(top = 8.dp))
         }
         if (devStatus != null) {
             Surface(
