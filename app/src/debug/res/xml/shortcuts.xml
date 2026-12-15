@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A gyorsmenü: az indítóikon hosszú nyomására megjelenő pontok. Mindegyik a megfelelő fület nyitja meg
+    (lásd AppActivity.handleIntent).
+    A debug build saját csomagnevet kap (.debug), ezért a cél csomag itt eltér a kiadottétól.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="nearby"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_nearby"
+        android:shortcutShortLabel="@string/shortcut_nearby">
+        <intent
+            android:action="hu.szfvbus.action.OPEN_TAB"
+            android:targetPackage="hu.szfvbus.debug"
+            android:targetClass="hu.szfvbus.AppActivity">
+            <extra android:name="tab" android:value="NEARBY" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="favorites"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_favorites"
+        android:shortcutShortLabel="@string/shortcut_favorites">
+        <intent
+            android:action="hu.szfvbus.action.OPEN_TAB"
+            android:targetPackage="hu.szfvbus.debug"
+            android:targetClass="hu.szfvbus.AppActivity">
+            <extra android:name="tab" android:value="FAVORITES" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="planner"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_planner"
+        android:shortcutShortLabel="@string/shortcut_planner">
+        <intent
+            android:action="hu.szfvbus.action.OPEN_TAB"
+            android:targetPackage="hu.szfvbus.debug"
+            android:targetClass="hu.szfvbus.AppActivity">
+            <extra android:name="tab" android:value="PLANNER" />
+        </intent>
+    </shortcut>
+</shortcuts>

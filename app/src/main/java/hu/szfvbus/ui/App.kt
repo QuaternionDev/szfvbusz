@@ -121,6 +121,7 @@ fun SzfvBusAppUi(
     openStopRequests: MutableStateFlow<StopRequest?> = MutableStateFlow(null),
     openTripRequests: MutableStateFlow<TripRequest?> = MutableStateFlow(null),
     openWatchesRequests: StateFlow<Int> = MutableStateFlow(0),
+    openTabRequests: MutableStateFlow<Tab?> = MutableStateFlow(null),
 ) {
     val mapVm: MapViewModel = viewModel(factory = appViewModelFactory { MapViewModel(it) })
     val appPrefs = mapVm.prefs.collectAsStateWithLifecycle().value
@@ -236,6 +237,15 @@ fun SzfvBusAppUi(
                 overlays.clear()
                 overlays += Overlay.CustomNotifications(null)
             }
+        }
+
+        // A gyorsmenüből választott fül nyílik meg; a ráhelyezett oldalak bezárulnak.
+        val openTab by openTabRequests.collectAsStateWithLifecycle()
+        LaunchedEffect(openTab) {
+            val requested = openTab ?: return@LaunchedEffect
+            overlays.clear()
+            tab = requested
+            openTabRequests.value = null
         }
 
         // A widgetről választott megálló a térképen nyílik meg, amint a megállók betöltődtek.

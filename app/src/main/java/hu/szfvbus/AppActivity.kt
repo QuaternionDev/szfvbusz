@@ -10,6 +10,7 @@ import hu.szfvbus.notify.AlertCheckWorker
 import hu.szfvbus.notify.AlertNotifier
 import hu.szfvbus.ui.StopRequest
 import hu.szfvbus.ui.SzfvBusAppUi
+import hu.szfvbus.ui.Tab
 import hu.szfvbus.ui.TripRequest
 import hu.szfvbus.watch.TripWatchNotifier
 import hu.szfvbus.watch.TripWatchScheduler
@@ -30,6 +31,9 @@ class AppActivity : ComponentActivity() {
     /** A járatfigyelés értesítéseire koppintások száma, amelyek az Egyéni értesítéseket nyitják meg. */
     private val openWatchesRequests = MutableStateFlow(0)
 
+    /** A gyorsmenüből (az ikon hosszú nyomásával) választott fül, amíg a felület át nem vált rá. */
+    private val openTabRequests = MutableStateFlow<Tab?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -41,7 +45,9 @@ class AppActivity : ComponentActivity() {
         // A figyelések ébresztői a frissítés vagy egy elmaradt újraindítás után is beállnak.
         val container = (application as SzfvBusApp).container
         container.scope.launch { TripWatchScheduler.schedule(applicationContext) }
-        setContent { SzfvBusAppUi(openAlertsRequests, openStopRequests, openTripRequests, openWatchesRequests) }
+        setContent {
+            SzfvBusAppUi(openAlertsRequests, openStopRequests, openTripRequests, openWatchesRequests, openTabRequests)
+        }
     }
 
     override fun onStop() {
@@ -81,5 +87,15 @@ class AppActivity : ComponentActivity() {
             // Elforgatás után ne nyíljon meg újra.
             intent.action = null
         }
+        if (intent?.action == ACTION_OPEN_TAB) {
+            Tab.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_TAB) }?.let { openTabRequests.value = it }
+            intent.action = null
+        }
+    }
+
+    companion object {
+        /** A gyorsmenü pontjainak műveletei (res/xml/shortcuts.xml); az [EXTRA_TAB] egy [Tab] neve. */
+        const val ACTION_OPEN_TAB = "hu.szfvbus.action.OPEN_TAB"
+        const val EXTRA_TAB = "tab"
     }
 }
