@@ -25,6 +25,11 @@ fun cleanStopName(name: String?): String {
  */
 fun platformText(codes: List<String>): String? {
     if (codes.isEmpty()) return null
+    if (Lang.english) {
+        // "Bay 12", "Bays 11 and 12"
+        val joined = if (codes.size == 1) codes[0] else codes.dropLast(1).joinToString(", ") + " and " + codes.last()
+        return (if (codes.size == 1) "Bay " else "Bays ") + joined
+    }
     // A számok magyarul sorszámnevek, ponttal; a betűk maradnak, ahogy vannak.
     val named = codes.map { if (it.all(Char::isDigit)) "$it." else it }
     val joined = if (named.size == 1) named[0] else named.dropLast(1).joinToString(", ") + " és " + named.last()

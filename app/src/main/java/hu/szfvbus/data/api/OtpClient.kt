@@ -1,5 +1,6 @@
 package hu.szfvbus.data.api
 
+import hu.szfvbus.util.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -71,8 +72,11 @@ class OtpClient(
         // A GraphQL-hibák szövege angol és technikai: csak a hiba okaként marad meg.
         val details = response.errors?.joinToString { it.message }
         throw ApiException(
-            if (details == null) "A MÁV szervere üres választ küldött. Próbáld újra kicsit később."
-            else "A MÁV szervere nem tudta teljesíteni a kérést. Próbáld újra kicsit később.",
+            if (details == null) {
+                tr("A MÁV szervere üres választ küldött. Próbáld újra kicsit később.", "The MÁV server sent an empty response. Try again a little later.")
+            } else {
+                tr("A MÁV szervere nem tudta teljesíteni a kérést. Próbáld újra kicsit később.", "The MÁV server could not complete the request. Try again a little later.")
+            },
             details?.let(::IllegalStateException),
         )
     }
@@ -94,7 +98,7 @@ class GeocoderClient(private val http: OkHttpClient, private val json: Json) {
             .addQueryParameter("lat", "47.19")
             .addQueryParameter("lon", "18.41")
             .build()
-        val body = http.newCall(Request.Builder().url(url).build()).await("címkereső")
+        val body = http.newCall(Request.Builder().url(url).build()).await(tr("címkereső", "address search"))
         return withContext(Dispatchers.Default) {
             json.decodeFromString(PhotonResponse.serializer(), body).features
         }

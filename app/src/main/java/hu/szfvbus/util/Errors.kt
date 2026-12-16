@@ -15,19 +15,47 @@ import javax.net.ssl.SSLException
 open class UserFacingException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
 object ErrorMessages {
-    const val NO_INTERNET = "Nincs internetkapcsolat. Ellenőrizd a mobilnetet vagy a wifit, és próbáld újra."
-    const val TIMEOUT = "A szerver nem válaszolt időben. Próbáld újra kicsit később."
-    const val CANNOT_CONNECT = "Nem sikerült kapcsolódni a szerverhez. Ellenőrizd az internetkapcsolatot, és próbáld újra."
-    const val SECURE_CONNECTION =
-        "Nem sikerült biztonságos kapcsolatot létesíteni. Nyilvános wifin előfordul, hogy előbb be kell jelentkezni."
-    const val BAD_RESPONSE = "A szerver váratlan választ küldött. Próbáld újra kicsit később."
-    const val UNKNOWN = "Váratlan hiba történt. Próbáld újra."
+    val NO_INTERNET: String
+        get() = tr(
+            "Nincs internetkapcsolat. Ellenőrizd a mobilnetet vagy a wifit, és próbáld újra.",
+            "No internet connection. Check your mobile data or Wi-Fi and try again.",
+        )
+    val TIMEOUT: String
+        get() = tr(
+            "A szerver nem válaszolt időben. Próbáld újra kicsit később.",
+            "The server did not respond in time. Try again a little later.",
+        )
+    val CANNOT_CONNECT: String
+        get() = tr(
+            "Nem sikerült kapcsolódni a szerverhez. Ellenőrizd az internetkapcsolatot, és próbáld újra.",
+            "Could not connect to the server. Check your internet connection and try again.",
+        )
+    val SECURE_CONNECTION: String
+        get() = tr(
+            "Nem sikerült biztonságos kapcsolatot létesíteni. Nyilvános wifin előfordul, hogy előbb be kell jelentkezni.",
+            "Could not establish a secure connection. On public Wi-Fi you may need to sign in first.",
+        )
+    val BAD_RESPONSE: String
+        get() = tr(
+            "A szerver váratlan választ küldött. Próbáld újra kicsit később.",
+            "The server sent an unexpected response. Try again a little later.",
+        )
+    val UNKNOWN: String get() = tr("Váratlan hiba történt. Próbáld újra.", "Something went wrong. Try again.")
 
     /** Egy sikertelen HTTP-válasz üzenete; a [service] a szolgáltatás mássalhangzóval kezdődő neve, pl. „MÁV”. */
     fun http(service: String, code: Int): String = when {
-        code == 429 -> "Túl sok kérés ment a $service szerverének. Várj egy percet, és próbáld újra."
-        code >= 500 -> "A $service szervere most nem elérhető (hibakód: $code). Próbáld újra kicsit később."
-        else -> "A $service szervere hibát jelzett (hibakód: $code). Próbáld újra kicsit később."
+        code == 429 -> tr(
+            "Túl sok kérés ment a $service szerverének. Várj egy percet, és próbáld újra.",
+            "Too many requests were sent to the $service server. Wait a minute and try again.",
+        )
+        code >= 500 -> tr(
+            "A $service szervere most nem elérhető (hibakód: $code). Próbáld újra kicsit később.",
+            "The $service server is not available right now (error code: $code). Try again a little later.",
+        )
+        else -> tr(
+            "A $service szervere hibát jelzett (hibakód: $code). Próbáld újra kicsit később.",
+            "The $service server reported an error (error code: $code). Try again a little later.",
+        )
     }
 }
 

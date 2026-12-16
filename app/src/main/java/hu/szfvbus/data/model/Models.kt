@@ -2,6 +2,7 @@ package hu.szfvbus.data.model
 
 import hu.szfvbus.util.LineNameComparator
 import hu.szfvbus.util.platformText
+import hu.szfvbus.util.tr
 
 data class GeoPoint(val lat: Double, val lon: Double)
 
@@ -35,8 +36,10 @@ data class Stop(
     /** "12. kocsiállás", vagy null egy átlagos megállónál. */
     val platformLabel: String? get() = platformText(listOfNotNull(platformCode))
 
-    /** "Palotai út felé", vagy null egy olyan peronnál, ahol minden busz útja véget ér. */
-    val directionLabel: String? get() = towards.takeIf { it.isNotEmpty() }?.joinToString(" / ", postfix = " felé")
+    /** "Palotai út felé" (angolul "towards Palotai út"), vagy null egy olyan peronnál, ahol minden busz útja véget ér. */
+    val directionLabel: String?
+        get() = towards.takeIf { it.isNotEmpty() }
+            ?.joinToString(" / ", prefix = tr("", "towards "), postfix = tr(" felé", ""))
 }
 
 /** Az egy irányba vezető peronokról induló járatok. */
@@ -69,7 +72,7 @@ fun directionGroups(
             list.groupingBy { it.headsign }.eachCount().entries
                 .sortedByDescending { it.value }
                 .take(2)
-                .joinToString(" / ", postfix = " irányába") { it.key }
+                .joinToString(" / ", prefix = tr("", "to "), postfix = tr(" irányába", "")) { it.key }
         } else {
             key
         }

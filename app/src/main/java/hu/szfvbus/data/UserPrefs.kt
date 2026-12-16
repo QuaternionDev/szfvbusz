@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import hu.szfvbus.util.tr
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -52,10 +53,13 @@ data class Prefs(
 )
 
 /** A felhasználó bérlete. */
-enum class PassType(val label: String) {
-    NONE("Nincs bérletem"),
-    PAPER("Papír alapú"),
-    ELECTRONIC("Elektronikus"),
+enum class PassType(private val hu: String, private val en: String) {
+    NONE("Nincs bérletem", "I have no pass"),
+    PAPER("Papír alapú", "Paper pass"),
+    ELECTRONIC("Elektronikus", "Electronic"),
+    ;
+
+    val label: String get() = tr(hu, en)
 }
 
 /** Az elektronikus bérletet tároló alkalmazások; a [packageName] a Google Play azonosító. */
@@ -71,26 +75,36 @@ val Prefs.passAppToOpen: PassApp? get() = passApp.takeIf { passType == PassType.
 val NEARBY_RADII = listOf(300, 500, 700, 1000, 1500)
 const val DEFAULT_NEARBY_RADIUS = 700
 
-enum class ThemeMode(val label: String) {
-    SYSTEM("Rendszer szerint"),
-    LIGHT("Világos"),
-    DARK("Sötét"),
+enum class ThemeMode(private val hu: String, private val en: String) {
+    SYSTEM("Rendszer szerint", "Follow system"),
+    LIGHT("Világos", "Light"),
+    DARK("Sötét", "Dark"),
+    ;
+
+    val label: String get() = tr(hu, en)
 }
 
 /** Az alkalmazás színvilága, a világos/sötét módtól függetlenül választható. */
-enum class ColorTheme(val label: String, val description: String) {
-    SZFVBUSZ("SzfvBusz", "Az alapértelmezett kék"),
-    BUDAPESTGO("BudapestGO", "A BudapestGO alkalmazás lilája"),
+enum class ColorTheme(private val names: Pair<String, String>, private val descriptions: Pair<String, String>) {
+    SZFVBUSZ("SzfvBusz" to "SzfvBusz", "Az alapértelmezett kék" to "The default blue"),
+    BUDAPESTGO("BudapestGO" to "BudapestGO", "A BudapestGO alkalmazás lilája" to "The purple of the BudapestGO app"),
     /** Csak a karácsonyi időszakban választható (lásd [ChristmasSeason]). */
-    CHRISTMAS("Karácsonyi", "Fenyőzöld és piros, a karácsonyi hangulatért"),
+    CHRISTMAS("Karácsonyi" to "Christmas", "Fenyőzöld és piros, a karácsonyi hangulatért" to "Pine green and red, for the festive mood"),
+    ;
+
+    val label: String get() = tr(names.first, names.second)
+    val description: String get() = tr(descriptions.first, descriptions.second)
 }
 
 /** Az alkalmazás indítóikonja. A karácsonyi csak a szezonban, a debug csak a debug buildben választható. */
-enum class AppIcon(val label: String, val description: String) {
-    STANDARD("Sima", "A megszokott kék busz"),
-    CHRISTMAS("Karácsonyi", "Busz mikulássapkában, december 28-áig"),
-    DEBUG("Debug", "A fejlesztői build szürke ikonja"),
+enum class AppIcon(private val names: Pair<String, String>, private val descriptions: Pair<String, String>) {
+    STANDARD("Sima" to "Standard", "A megszokott kék busz" to "The familiar blue bus"),
+    CHRISTMAS("Karácsonyi" to "Christmas", "Busz mikulássapkában, december 28-áig" to "A bus in a Santa hat, until 28 December"),
+    DEBUG("Debug" to "Debug", "A fejlesztői build szürke ikonja" to "The grey icon of the development build"),
     ;
+
+    val label: String get() = tr(names.first, names.second)
+    val description: String get() = tr(descriptions.first, descriptions.second)
 
     companion object {
         fun default(debug: Boolean): AppIcon = if (debug) DEBUG else STANDARD

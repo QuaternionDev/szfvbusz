@@ -42,6 +42,7 @@ import hu.szfvbus.util.Polyline
 import hu.szfvbus.util.TimeUtil
 import hu.szfvbus.util.cleanStopName
 import hu.szfvbus.util.distanceM
+import hu.szfvbus.util.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -81,7 +82,7 @@ class TransitRepository(
         download = { otp.queryRaw(Queries.NETWORK, vars { put("agency", Queries.CITY_AGENCY) }) },
     ) { body, fetchedAt ->
         buildNetwork(otp.parse(body, NetworkData.serializer()), fetchedAt).also {
-            check(it.lines.isNotEmpty()) { "A szerver nem adott vissza vonalakat" }
+            check(it.lines.isNotEmpty()) { tr("A szerver nem adott vissza vonalakat", "The server returned no lines") }
         }
     }
 

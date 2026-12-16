@@ -50,13 +50,23 @@ sealed interface LaunchNotice {
         override val showOnce get() = true
     }
 
+    /**
+     * Idegen nyelvű telefonon egyszer, mindkét nyelven: az alkalmazás angolul is használható. A sor elején jön,
+     * hogy átváltás után a többi figyelmeztetés már angolul jelenjen meg.
+     */
+    data object Language : LaunchNotice {
+        override val id = "language-en"
+        override val showOnce get() = true
+    }
+
     data class TrafficChange(val alert: Alert) : LaunchNotice {
         override val id get() = alert.id
     }
 }
 
 /**
- * A még megjelenítendő figyelmeztetések sorban: elsőként mindig az élő követésről szóló, utána (az első
+ * A még megjelenítendő figyelmeztetések sorban: legelöl az angol nyelv felajánlása, ha a telefon nem magyar
+ * nyelvű ([offerEnglish]), utána mindig az élő követésről szóló, utána (az első
  * indításkor) a nem hivatalos alkalmazásról szóló és a bérletre vonatkozó kérdés, majd a Pay&Go-ról szóló,
  * a karácsonyi időszakban a karácsonyi témáról szóló ([christmas]), a névtelen statisztikáról szóló, végül a
  * forgalmi változások. Kimarad,
@@ -67,8 +77,9 @@ fun noticeQueue(
     hidden: Set<String>,
     closed: Set<String>,
     christmas: LaunchNotice.Christmas? = null,
+    offerEnglish: Boolean = false,
 ): List<LaunchNotice> =
-    (listOfNotNull(LaunchNotice.LiveCoverage, LaunchNotice.Unofficial, LaunchNotice.TravelPass, LaunchNotice.PayAndGo, christmas, LaunchNotice.UsageStats) +
+    (listOfNotNull(LaunchNotice.Language.takeIf { offerEnglish }, LaunchNotice.LiveCoverage, LaunchNotice.Unofficial, LaunchNotice.TravelPass, LaunchNotice.PayAndGo, christmas, LaunchNotice.UsageStats) +
         alerts.map(LaunchNotice::TrafficChange))
         .distinctBy { it.id }
         .filter { it.id !in hidden && it.id !in closed }

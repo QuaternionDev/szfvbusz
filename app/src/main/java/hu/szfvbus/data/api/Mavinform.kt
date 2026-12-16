@@ -2,6 +2,7 @@ package hu.szfvbus.data.api
 
 import hu.szfvbus.util.ErrorMessages
 import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.util.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -34,7 +35,7 @@ class MavinformClient(private val http: OkHttpClient) {
         val request = Request.Builder().url(url).build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw ApiException(ErrorMessages.http("MÁVINFORM", response.code))
-            response.body?.string() ?: throw ApiException("A MÁVINFORM üres választ küldött. Próbáld újra kicsit később.")
+            response.body?.string() ?: throw ApiException(tr("A MÁVINFORM üres választ küldött. Próbáld újra kicsit később.", "MÁVINFORM sent an empty response. Try again a little later."))
         }
     }
 
