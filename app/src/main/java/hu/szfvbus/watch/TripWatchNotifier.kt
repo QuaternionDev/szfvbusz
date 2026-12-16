@@ -16,6 +16,8 @@ import hu.szfvbus.data.WatchOccurrence
 import hu.szfvbus.data.WatchProgress
 import hu.szfvbus.util.DevClock
 import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.util.enPlural
+import hu.szfvbus.util.tr
 
 /** Egy épp figyelt indulás: a busz legutóbb ismert helyzete (null, ha még nem sikerült lekérdezni) és a járata. */
 data class WatchStatus(val occurrence: WatchOccurrence, val progress: WatchProgress?, val tripId: String? = null)
@@ -44,11 +46,11 @@ object TripWatchNotifier {
     const val EXTRA_KEY = "hu.szfvbus.watch.KEY"
 
     fun ensureChannels(context: Context) {
-        val result = NotificationChannel(CHANNEL_RESULT, "Járatfigyelés", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Szól, amikor a figyelt busz elindul, és mutatja, hány megálló van még hátra"
+        val result = NotificationChannel(CHANNEL_RESULT, tr("Járatfigyelés", "Trip watch"), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = tr("Szól, amikor a figyelt busz elindul, és mutatja, hány megálló van még hátra", "Alerts you when the watched bus departs, and shows how many stops are left")
         }
-        val ongoing = NotificationChannel(CHANNEL_ONGOING, "Járatfigyelés háttérben", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Pontos figyelésnél látszik, amíg a busz meg nem érkezik"
+        val ongoing = NotificationChannel(CHANNEL_ONGOING, tr("Járatfigyelés háttérben", "Trip watch in the background"), NotificationManager.IMPORTANCE_LOW).apply {
+            description = tr("Pontos figyelésnél látszik, amíg a busz meg nem érkezik", "Shown during continuous watching until the bus arrives")
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(result, ongoing))
     }
@@ -62,12 +64,12 @@ object TripWatchNotifier {
         val watch = occurrence.watch
         val now = TimeUtil.nowSec()
         val headline = when {
-            progress.stopsLeft >= 3 -> "Még ${progress.stopsLeft} megálló"
-            progress.stopsLeft >= 1 -> "Már csak ${progress.stopsLeft} megálló"
-            progress.eta > now + 60 -> "Hamarosan indul"
-            else -> "A megállóban van"
+            progress.stopsLeft >= 3 -> tr("Még ${progress.stopsLeft} megálló", "${progress.stopsLeft} stops to go")
+            progress.stopsLeft >= 1 -> tr("Már csak ${progress.stopsLeft} megálló", enPlural(progress.stopsLeft, "Only 1 stop to go", "Only ${progress.stopsLeft} stops to go"))
+            progress.eta > now + 60 -> tr("Hamarosan indul", "Departing soon")
+            else -> tr("A megállóban van", "At the stop")
         }
-        val started = if (first && progress.stopsTotal > 0) "Elindult. " else ""
+        val started = if (first && progress.stopsTotal > 0) tr("Elindult. ", "Departed. ") else ""
         val text = "$started${watch.stopName}: ${TimeUtil.clock(progress.eta)} · ${sourceText(progress.realtime, progress.delaySec)}"
         val builder = base(context, CHANNEL_RESULT, if (progress.realtime) GREEN else BLUE, "$headline · ${route(occurrence)}", text)
             .setContentIntent(openTrip(context, status))
@@ -90,8 +92,8 @@ object TripWatchNotifier {
     /** A busz elhagyta a megállót: rövid ideig még látszik, aztán eltűnik. */
     fun gone(context: Context, status: WatchStatus, progress: WatchProgress.Gone, alert: Boolean) {
         val occurrence = status.occurrence
-        val text = "${occurrence.watch.stopName}: ${TimeUtil.clock(progress.at)} · ${if (progress.realtime) "élő adat szerint" else "menetrend szerint"}"
-        val notification = base(context, CHANNEL_RESULT, GREY, "Elment · ${route(occurrence)}", text)
+        val text = "${occurrence.watch.stopName}: ${TimeUtil.clock(progress.at)} · ${if (progress.realtime) tr("élő adat szerint", "according to live data") else tr("menetrend szerint", "scheduled")}"
+        val notification = base(context, CHANNEL_RESULT, GREY, tr("Elment", "Departed") + " · ${route(occurrence)}", text)
             .setContentIntent(openTrip(context, status))
             .setOnlyAlertOnce(true)
             .setSilent(!alert)
@@ -107,8 +109,8 @@ object TripWatchNotifier {
             context,
             CHANNEL_RESULT,
             GREY,
-            "Ma nem közlekedik · ${watch.line}, ${TimeUtil.clock(occurrence.scheduled)}",
-            "${watch.stopName} → ${watch.headsign}: a mai menetrendben nincs ilyen indulás.",
+            tr("Ma nem közlekedik", "Not running today") + " · ${watch.line}, ${TimeUtil.clock(occurrence.scheduled)}",
+            "${watch.stopName} → ${watch.headsign}: " + tr("a mai menetrendben nincs ilyen indulás.", "today's timetable has no such departure."),
         )
             .setContentIntent(openWatches(context, occurrence.key.hashCode()))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -121,12 +123,12 @@ object TripWatchNotifier {
     fun ongoing(context: Context, statuses: List<WatchStatus>): Notification {
         val first = statuses.firstOrNull()
         val title = when {
-            first == null -> "Járatfigyelés"
-            statuses.size == 1 -> "Figyeljük: ${route(first.occurrence)}"
-            else -> "${statuses.size} járatot figyelünk"
+            first == null -> tr("Járatfigyelés", "Trip watch")
+            statuses.size == 1 -> tr("Figyeljük: ", "Watching: ") + route(first.occurrence)
+            else -> tr("${statuses.size} járatot figyelünk", "Watching ${statuses.size} trips")
         }
         val text = when {
-            first == null -> "Betöltés…"
+            first == null -> tr("Betöltés…", "Loading…")
             statuses.size == 1 -> stateText(first)
             else -> statuses.joinToString("\n") { "${it.occurrence.watch.line}: ${stateText(it)}" }
         }
@@ -140,18 +142,23 @@ object TripWatchNotifier {
     }
 
     private fun stateText(status: WatchStatus): String = when (val p = status.progress) {
-        null -> "${status.occurrence.watch.stopName}, ${TimeUtil.clock(status.occurrence.scheduled)} · betöltés…"
+        null -> "${status.occurrence.watch.stopName}, ${TimeUtil.clock(status.occurrence.scheduled)} · " + tr("betöltés…", "loading…")
         is WatchProgress.Waiting ->
-            "Még nem indult el (${TimeUtil.clock(p.startsAt)}), szólunk, ha elindul" + if (p.realtime) " · élőben követhető" else ""
-        is WatchProgress.Coming -> if (p.stopsLeft > 0) "Úton van, még ${p.stopsLeft} megálló" else "A megállónál"
-        is WatchProgress.Gone -> "Elment"
-        WatchProgress.NotRunning -> "Ma nem közlekedik"
+            tr("Még nem indult el (${TimeUtil.clock(p.startsAt)}), szólunk, ha elindul", "Not departed yet (${TimeUtil.clock(p.startsAt)}), we will tell you when it does") +
+                if (p.realtime) tr(" · élőben követhető", " · trackable live") else ""
+        is WatchProgress.Coming -> if (p.stopsLeft > 0) {
+            tr("Úton van, még ${p.stopsLeft} megálló", enPlural(p.stopsLeft, "On its way, 1 stop to go", "On its way, ${p.stopsLeft} stops to go"))
+        } else {
+            tr("A megállónál", "At the stop")
+        }
+        is WatchProgress.Gone -> tr("Elment", "Departed")
+        WatchProgress.NotRunning -> tr("Ma nem közlekedik", "Not running today")
     }
 
     private fun sourceText(realtime: Boolean, delaySec: Int): String = when {
-        !realtime -> "menetrend szerint (nem követhető élőben)"
-        delaySec in -59..59 -> "élő adat, pontos"
-        else -> "élő adat, ${TimeUtil.delayText(delaySec)}"
+        !realtime -> tr("menetrend szerint (nem követhető élőben)", "scheduled (not trackable live)")
+        delaySec in -59..59 -> tr("élő adat, pontos", "live data, on time")
+        else -> tr("élő adat", "live data") + ", ${TimeUtil.delayText(delaySec)}"
     }
 
     private fun route(occurrence: WatchOccurrence) = "${occurrence.watch.line} → ${occurrence.watch.headsign}"

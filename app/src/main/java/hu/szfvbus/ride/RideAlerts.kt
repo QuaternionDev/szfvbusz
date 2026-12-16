@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import hu.szfvbus.AppActivity
 import hu.szfvbus.BuildConfig
 import hu.szfvbus.R
+import hu.szfvbus.util.tr
 
 /** Az utazás értesítései és a leszállás előtti rezgés. */
 object RideAlerts {
@@ -46,13 +47,13 @@ object RideAlerts {
 
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val ride = NotificationChannel(CHANNEL_RIDE, "Utazás", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "A Felszállok használata közben: a következő megálló és a leszállás"
+        val ride = NotificationChannel(CHANNEL_RIDE, tr("Utazás", "Ride"), NotificationManager.IMPORTANCE_LOW).apply {
+            description = tr("A Felszállok használata közben: a következő megálló és a leszállás", "While using Board: the next stop and getting off")
             setShowBadge(false)
         }
         // A rezgést maga az alkalmazás adja ébresztőként, hogy néma módban és energiatakarékosan is érezhető legyen.
-        val alight = NotificationChannel(CHANNEL_ALIGHT, "Leszállás", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Figyelmeztetés a leszállási megálló előtt"
+        val alight = NotificationChannel(CHANNEL_ALIGHT, tr("Leszállás", "Getting off"), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = tr("Figyelmeztetés a leszállási megálló előtt", "Alert before the stop where you get off")
             enableVibration(false)
             setSound(null, null)
         }
@@ -80,7 +81,7 @@ object RideAlerts {
             .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(0, "Leszállok", RideService.endIntent(context))
+            .addAction(0, tr("Leszállok", "Get off"), RideService.endIntent(context))
             .apply { if (BuildConfig.DEBUG) setSubText("Debug build") }
             .build()
 

@@ -16,6 +16,8 @@ import hu.szfvbus.AppActivity
 import hu.szfvbus.R
 import hu.szfvbus.data.api.MavinformParser
 import hu.szfvbus.data.model.Alert
+import hu.szfvbus.util.enPlural
+import hu.szfvbus.util.tr
 
 /** Értesítések a forgalmi változásokról; egyre koppintva megnyílnak a forgalmi hírek. */
 object AlertNotifier {
@@ -34,8 +36,8 @@ object AlertNotifier {
 
     private fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
-        val channel = NotificationChannel(CHANNEL_ID, "Forgalmi változások", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Új terelések, megállóáthelyezések és más változások a helyi járatoknál"
+        val channel = NotificationChannel(CHANNEL_ID, tr("Forgalmi változások", "Service changes"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = tr("Új terelések, megállóáthelyezések és más változások a helyi járatoknál", "New diversions, relocated stops and other changes on local lines")
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -46,8 +48,8 @@ object AlertNotifier {
         ensureChannel(context)
         val manager = NotificationManagerCompat.from(context)
         alerts.take(MAX_SINGLE).forEach { alert ->
-            val text = alert.lines.takeIf { it.isNotEmpty() }?.let { "Érintett vonalak: ${it.joinToString(", ")}" }
-                ?: "Székesfehérvári helyi járatok"
+            val text = alert.lines.takeIf { it.isNotEmpty() }?.let { tr("Érintett vonalak: ", "Affected lines: ") + it.joinToString(", ") }
+                ?: tr("Székesfehérvári helyi járatok", "Local lines in Székesfehérvár")
             val details = MavinformParser.htmlToLines(alert.description)
             val notification = builder(context)
                 .setContentTitle(alert.header)
@@ -64,7 +66,7 @@ object AlertNotifier {
     fun notifySummary(context: Context, alerts: List<Alert>) {
         if (alerts.isEmpty() || !canNotify(context)) return
         ensureChannel(context)
-        val title = "${alerts.size} forgalmi változás a helyi járatoknál"
+        val title = tr("${alerts.size} forgalmi változás a helyi járatoknál", enPlural(alerts.size, "1 service change on local lines", "${alerts.size} service changes on local lines"))
         val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
         alerts.take(6).forEach { style.addLine(it.header) }
         val notification = builder(context)

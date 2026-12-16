@@ -28,6 +28,7 @@ import hu.szfvbus.data.LineColors
 import hu.szfvbus.data.model.directionGroups
 import hu.szfvbus.data.model.earlyLoginSuspected
 import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.util.tr
 import hu.szfvbus.util.userMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -85,16 +86,16 @@ class FavoritesWidget : AppWidgetProvider() {
             val updated = TimeUtil.clock(TimeUtil.nowSec())
             lastStops = stops
             lastUpdated = updated
-            draw(context, stops, status ?: "Frissítve $updated")
+            draw(context, stops, status ?: tr("Frissítve $updated", "Updated $updated"))
         }
 
         /** Sikertelen frissítéskor a korábbi indulások maradnak, csak az állapotsor szól. */
         internal fun showError(context: Context, message: String) {
             val stops = lastStops
             if (stops != null) {
-                draw(context, stops, "Nem sikerült frissíteni (${lastUpdated.orEmpty()})")
+                draw(context, stops, tr("Nem sikerült frissíteni", "Could not refresh") + " (${lastUpdated.orEmpty()})")
             } else {
-                draw(context, emptyList(), "Nem sikerült frissíteni", message)
+                draw(context, emptyList(), tr("Nem sikerült frissíteni", "Could not refresh"), message)
             }
         }
 
@@ -128,13 +129,20 @@ class FavoritesWidget : AppWidgetProvider() {
             val root = RemoteViews(context.packageName, R.layout.widget_favorites)
             root.setOnClickPendingIntent(R.id.widget_title, openApp(context, null, null))
             root.setOnClickPendingIntent(R.id.widget_refresh, refreshIntent(context))
+            // Az alkalmazáson belül választott nyelven, ami eltérhet a telefonétól.
+            root.setTextViewText(R.id.widget_heading, tr("★ Kedvencek", "★ Favourites"))
+            root.setTextViewText(R.id.widget_beta, tr("BÉTA", "BETA"))
+            root.setContentDescription(R.id.widget_refresh, tr("Frissítés", "Refresh"))
             root.setTextViewText(R.id.widget_status, status)
             root.removeAllViews(R.id.widget_rows)
             if (stops.isEmpty()) {
                 root.setViewVisibility(R.id.widget_message, View.VISIBLE)
                 root.setTextViewText(
                     R.id.widget_message,
-                    message ?: "Még nincs kedvenc megállód. Az alkalmazásban egy megálló ☆ gombjával adhatsz hozzá.",
+                    message ?: tr(
+                        "Még nincs kedvenc megállód. Az alkalmazásban egy megálló ☆ gombjával adhatsz hozzá.",
+                        "No favourite stops yet. Add one in the app with the ☆ button of a stop.",
+                    ),
                 )
                 return root
             }
@@ -156,7 +164,7 @@ class FavoritesWidget : AppWidgetProvider() {
                         R.id.widget_rows,
                         RemoteViews(context.packageName, R.layout.widget_favorites_departure).apply {
                             setViewVisibility(R.id.dep_badge, View.GONE)
-                            setTextViewText(R.id.dep_headsign, "Nincs indulás a következő órákban")
+                            setTextViewText(R.id.dep_headsign, tr("Nincs indulás a következő órákban", "No departures in the next few hours"))
                             setTextViewText(R.id.dep_time, "")
                             setOnClickPendingIntent(R.id.dep_root, open)
                         },

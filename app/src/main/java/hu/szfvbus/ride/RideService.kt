@@ -17,6 +17,8 @@ import hu.szfvbus.data.model.RideStatus
 import hu.szfvbus.data.model.TripDetails
 import hu.szfvbus.util.DevClock
 import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.util.enPlural
+import hu.szfvbus.util.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +53,7 @@ class RideService : Service() {
         // A foreground-indítást mindenképp nyugtázni kell, különben a rendszer leállítja az alkalmazást.
         if (!foreground) {
             RideAlerts.ensureChannels(this)
-            showNotification("Felszállok", "A járat betöltése…", alightSoon = false)
+            showNotification(tr("Felszállok", "Board"), tr("A járat betöltése…", "Loading the trip…"), alightSoon = false)
         }
         if (RideSession.request.value == null) {
             stopRide()
@@ -124,23 +126,24 @@ class RideService : Service() {
 
     private fun update(req: RideRequest, trip: TripDetails, status: RideStatus, now: Long, lastPhase: RidePhase?) {
         val target = trip.stops[status.targetIndex]
-        val targetLabel = if (req.alightStopId != null) "Leszállás" else "Végállomás"
+        val targetLabel = if (req.alightStopId != null) tr("Leszállás", "Get off") else tr("Végállomás", "Terminus")
         val title = "${trip.line} → ${trip.headsign}"
         val text = when (status.phase) {
             RidePhase.WAITING -> {
                 val board = trip.stops[trip.indexOfStop(req.boardStopId, req.boardStopName) ?: 0]
-                "Felszállás: ${board.name}, ${TimeUtil.clock(board.expectedDeparture)} " +
+                tr("Felszállás: ", "Board: ") + "${board.name}, ${TimeUtil.clock(board.expectedDeparture)} " +
                     "(${TimeUtil.relative(board.expectedDeparture, now)})"
             }
             RidePhase.RIDING -> {
                 val next = status.nextIndex?.let { trip.stops.getOrNull(it) }
-                "Következő: ${next?.name.orEmpty()} · $targetLabel: ${target.name}, " +
-                    "${TimeUtil.clock(target.expectedArrival)} · még ${status.stopsLeft} megálló"
+                tr("Következő: ", "Next: ") + "${next?.name.orEmpty()} · $targetLabel: ${target.name}, " +
+                    "${TimeUtil.clock(target.expectedArrival)} · " +
+                    tr("még ${status.stopsLeft} megálló", enPlural(status.stopsLeft, "1 more stop", "${status.stopsLeft} more stops"))
             }
             RidePhase.ALIGHT_NEXT ->
-                if (req.alightStopId != null) "A következő megállónál szállj le: ${target.name}"
-                else "Következő: végállomás, ${target.name}"
-            RidePhase.ARRIVED -> "Megérkeztél: ${target.name}"
+                if (req.alightStopId != null) tr("A következő megállónál szállj le: ", "Get off at the next stop: ") + target.name
+                else tr("Következő: végállomás, ", "Next: terminus, ") + target.name
+            RidePhase.ARRIVED -> tr("Megérkeztél: ", "You have arrived: ") + target.name
         }
         val alightSoon = status.phase == RidePhase.ALIGHT_NEXT || status.phase == RidePhase.ARRIVED
         showNotification(title, text, alightSoon)
@@ -149,7 +152,7 @@ class RideService : Service() {
         val due = status.phase == RidePhase.ALIGHT_NEXT ||
             (status.phase == RidePhase.ARRIVED && lastPhase == RidePhase.RIDING)
         if (due && RideSession.claimAlert(req.tripId, status.targetIndex)) {
-            val alertTitle = if (req.alightStopId != null) "A következő megállónál szállj le!" else "Következő: végállomás"
+            val alertTitle = if (req.alightStopId != null) tr("A következő megállónál szállj le!", "Get off at the next stop!") else tr("Következő: végállomás", "Next: terminus")
             RideAlerts.alertAlight(this, alertTitle, "${target.name} · ${trip.line} → ${trip.headsign}")
         }
     }
