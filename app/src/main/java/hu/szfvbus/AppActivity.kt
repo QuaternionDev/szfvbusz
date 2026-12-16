@@ -1,5 +1,6 @@
 package hu.szfvbus
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,6 +13,7 @@ import hu.szfvbus.ui.StopRequest
 import hu.szfvbus.ui.SzfvBusAppUi
 import hu.szfvbus.ui.Tab
 import hu.szfvbus.ui.TripRequest
+import hu.szfvbus.util.Lang
 import hu.szfvbus.watch.TripWatchNotifier
 import hu.szfvbus.watch.TripWatchScheduler
 import hu.szfvbus.widget.FavoritesWidget
@@ -33,6 +35,12 @@ class AppActivity : ComponentActivity() {
 
     /** A gyorsmenüből (az ikon hosszú nyomásával) választott fül, amíg a felület át nem vált rá. */
     private val openTabRequests = MutableStateFlow<Tab?>(null)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        // A rendszer elemei (például a dátumválasztó) is az alkalmazás nyelvén jelenjenek meg, ne a telefonén.
+        applyOverrideConfiguration(Lang.overrideConfiguration())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

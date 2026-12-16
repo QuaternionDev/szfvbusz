@@ -11,6 +11,7 @@ import hu.szfvbus.data.api.MavinformClient
 import hu.szfvbus.data.api.OtpClient
 import hu.szfvbus.data.api.UpdateClient
 import hu.szfvbus.notify.AlertCheckWorker
+import hu.szfvbus.util.Lang
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,6 +61,8 @@ class SzfvBusApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // A nyelv elsőként, hogy már az első szövegek is a választott nyelven készüljenek.
+        Lang.init(this)
         MapLibre.getInstance(this)
         container = AppContainer(this)
         AlertCheckWorker.schedule(this)

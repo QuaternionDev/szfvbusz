@@ -1,0 +1,12 @@
+<resources>
+    <!-- Az angol nyelvű szövegek; a magyarok a values/strings.xml-ben. -->
+    <string name="widget_favorites_label">Favourite stops (BETA)</string>
+    <string name="widget_favorites_description">Next departures from your favourite stops</string>
+    <string name="widget_heading">★ Favourites</string>
+    <string name="widget_beta">BETA</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="shortcut_nearby">Nearby</string>
+    <string name="shortcut_favorites">Favourites</string>
+    <string name="shortcut_planner">Planner</string>
+</resources>
