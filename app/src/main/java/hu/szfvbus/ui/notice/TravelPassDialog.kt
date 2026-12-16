@@ -51,6 +51,7 @@ import androidx.compose.ui.window.DialogProperties
 import hu.szfvbus.data.PassApp
 import hu.szfvbus.data.PassType
 import hu.szfvbus.ui.common.BetaBadge
+import hu.szfvbus.util.tr
 
 /** A bérletre vonatkozó kérdéssor lépései. */
 private enum class PassStep { HAS_PASS, TYPE, APP, DONE }
@@ -65,7 +66,7 @@ fun openPassApp(context: Context, app: PassApp) {
         runCatching { context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         return
     }
-    Toast.makeText(context, "A ${app.label} nincs telepítve, megnyitjuk a Play Áruházat", Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, tr("A ${app.label} nincs telepítve, megnyitjuk a Play Áruházat", "${app.label} is not installed, opening the Play Store"), Toast.LENGTH_SHORT).show()
     val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${app.packageName}"))
     try {
         context.startActivity(market.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -84,7 +85,7 @@ fun PassMapButton(app: PassApp, modifier: Modifier = Modifier) {
         containerColor = MaterialTheme.colorScheme.surface,
         modifier = modifier.size(48.dp),
     ) {
-        Icon(Icons.Default.ConfirmationNumber, contentDescription = "Bérletem (${app.label})")
+        Icon(Icons.Default.ConfirmationNumber, contentDescription = tr("Bérletem", "My pass") + " (${app.label})")
     }
 }
 
@@ -103,7 +104,7 @@ fun PassRideButton(app: PassApp, modifier: Modifier = Modifier) {
         Row(Modifier.padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.ConfirmationNumber, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Bérletem", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(tr("Bérletem", "My pass"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(6.dp))
             BetaBadge()
         }
@@ -186,7 +187,7 @@ fun TravelPassDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "BÉRLET",
+                        tr("BÉRLET", "TRAVEL PASS"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -197,10 +198,10 @@ fun TravelPassDialog(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     when (step) {
-                        PassStep.HAS_PASS -> "Van bérleted?"
-                        PassStep.TYPE -> "Milyen bérleted van?"
-                        PassStep.APP -> "Melyik alkalmazásban van a bérleted?"
-                        PassStep.DONE -> "Kész is vagyunk"
+                        PassStep.HAS_PASS -> tr("Van bérleted?", "Do you have a pass?")
+                        PassStep.TYPE -> tr("Milyen bérleted van?", "What kind of pass do you have?")
+                        PassStep.APP -> tr("Melyik alkalmazásban van a bérleted?", "Which app holds your pass?")
+                        PassStep.DONE -> tr("Kész is vagyunk", "All done")
                     },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
@@ -215,18 +216,22 @@ fun TravelPassDialog(
                     when (step) {
                         PassStep.HAS_PASS -> {
                             Explanation(
-                                "Ha elektronikus bérleted van, a térképről egy koppintással megnyithatod az " +
-                                    "alkalmazást, amelyben tárolod, így ellenőrzéskor gyorsan előveheted.",
+                                tr(
+                                    "Ha elektronikus bérleted van, a térképről egy koppintással megnyithatod az " +
+                                        "alkalmazást, amelyben tárolod, így ellenőrzéskor gyorsan előveheted.",
+                                    "If you have an electronic pass, you can open the app that holds it with one tap " +
+                                        "from the map, so you can show it quickly during an inspection.",
+                                ),
                             )
                             PassOption(
                                 icon = Icons.Default.ConfirmationNumber,
-                                title = "Igen, van bérletem",
+                                title = tr("Igen, van bérletem", "Yes, I have a pass"),
                                 selected = fromMenu && currentType != null && currentType != PassType.NONE,
                                 onClick = { step = PassStep.TYPE },
                             )
                             PassOption(
                                 icon = Icons.Default.Block,
-                                title = "Nincs bérletem",
+                                title = tr("Nincs bérletem", "I have no pass"),
                                 selected = fromMenu && currentType == PassType.NONE,
                                 onClick = { onDone(PassType.NONE, null) },
                             )
@@ -235,14 +240,14 @@ fun TravelPassDialog(
                             PassOption(
                                 icon = Icons.Default.Description,
                                 title = PassType.PAPER.label,
-                                subtitle = "Papírra nyomtatott bérletszelvény",
+                                subtitle = tr("Papírra nyomtatott bérletszelvény", "A pass printed on paper"),
                                 selected = fromMenu && currentType == PassType.PAPER,
                                 onClick = { onDone(PassType.PAPER, null) },
                             )
                             PassOption(
                                 icon = Icons.Default.Smartphone,
                                 title = PassType.ELECTRONIC.label,
-                                subtitle = "Telefonos alkalmazásban tárolt bérlet",
+                                subtitle = tr("Telefonos alkalmazásban tárolt bérlet", "A pass stored in a phone app"),
                                 selected = fromMenu && currentType == PassType.ELECTRONIC,
                                 onClick = { step = PassStep.APP },
                             )
@@ -260,9 +265,14 @@ fun TravelPassDialog(
                             )
                         }
                         PassStep.DONE -> Explanation(
-                            "A térkép bal alsó sarkában lévő jegy gombbal bármikor megnyithatod a " +
-                                "${chosenApp?.label} alkalmazást. Utazás közben ugyanott a Bérletem gomb vár.\n\n" +
-                                "Ezt később a menü Bérlet pontjában módosíthatod.",
+                            tr(
+                                "A térkép bal alsó sarkában lévő jegy gombbal bármikor megnyithatod a " +
+                                    "${chosenApp?.label} alkalmazást. Utazás közben ugyanott a Bérletem gomb vár.\n\n" +
+                                    "Ezt később a menü Bérlet pontjában módosíthatod.",
+                                "You can open the ${chosenApp?.label} app any time with the ticket button in the " +
+                                    "bottom left corner of the map. During a ride, the My pass button waits in the same place.\n\n" +
+                                    "You can change this later in the menu under Travel pass.",
+                            ),
                         )
                     }
                 }
@@ -271,12 +281,12 @@ fun TravelPassDialog(
                     Button(
                         onClick = { onDone(PassType.ELECTRONIC, chosenApp) },
                         modifier = Modifier.fillMaxWidth().height(48.dp),
-                    ) { Text("Rendben") }
+                    ) { Text(tr("Rendben", "OK")) }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    if (step != PassStep.HAS_PASS) TextButton(onClick = back) { Text("Vissza") }
+                    if (step != PassStep.HAS_PASS) TextButton(onClick = back) { Text(tr("Vissza", "Back")) }
                     Spacer(Modifier.weight(1f))
-                    if (step != PassStep.DONE) TextButton(onClick = skip) { Text(if (fromMenu) "Mégse" else "Kihagyás") }
+                    if (step != PassStep.DONE) TextButton(onClick = skip) { Text(if (fromMenu) tr("Mégse", "Cancel") else tr("Kihagyás", "Skip")) }
                 }
             }
         }

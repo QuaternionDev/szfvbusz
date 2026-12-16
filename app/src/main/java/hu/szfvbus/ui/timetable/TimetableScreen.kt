@@ -61,6 +61,8 @@ import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.ui.common.lineColorOf
 import hu.szfvbus.util.UserFacingException
+import hu.szfvbus.util.Lang
+import hu.szfvbus.util.tr
 import hu.szfvbus.util.userMessage
 import hu.szfvbus.util.TimeUtil
 import kotlinx.coroutines.CancellationException
@@ -99,7 +101,7 @@ class TimetableViewModel(container: AppContainer, private val groupName: String)
         job = viewModelScope.launch {
             _state.value = Load.Loading
             _state.value = try {
-                val group = repo.network().group(groupName) ?: throw UserFacingException("Ez a megálló már nem szerepel a menetrendben.")
+                val group = repo.network().group(groupName) ?: throw UserFacingException(tr("Ez a megálló már nem szerepel a menetrendben.", "This stop is no longer in the timetable."))
                 Load.Success(repo.timetable(group.ids, _date.value))
             } catch (e: CancellationException) {
                 throw e
@@ -110,7 +112,9 @@ class TimetableViewModel(container: AppContainer, private val groupName: String)
     }
 }
 
-private val dateFormat = DateTimeFormatter.ofPattern("yyyy. MMMM d., EEEE", Locale.forLanguageTag("hu"))
+private val dateFormatHu = DateTimeFormatter.ofPattern("yyyy. MMMM d., EEEE", Locale.forLanguageTag("hu"))
+private val dateFormatEn = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.UK)
+private val dateFormat get() = if (Lang.english) dateFormatEn else dateFormatHu
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -135,7 +139,7 @@ fun TimetableScreen(
                     Text(groupName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Vissza") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Vissza", "Back")) }
                 },
             )
         },
@@ -157,7 +161,7 @@ fun TimetableScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = { vm.setDate(date.minusDays(1)) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Előző nap")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = tr("Előző nap", "Previous day"))
                     }
                     TextButton(onClick = { showPicker = true }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Default.CalendarMonth, contentDescription = null)
@@ -165,7 +169,7 @@ fun TimetableScreen(
                         Text(dateFormat.format(date), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     IconButton(onClick = { vm.setDate(date.plusDays(1)) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Következő nap")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = tr("Következő nap", "Next day"))
                     }
                 }
             }
@@ -178,7 +182,7 @@ fun TimetableScreen(
                         FilterChip(
                             selected = selectedKey == null,
                             onClick = { selectedKey = null },
-                            label = { Text("Összes") },
+                            label = { Text(tr("Összes", "All")) },
                         )
                         patterns.forEach { p ->
                             FilterChip(
@@ -195,7 +199,7 @@ fun TimetableScreen(
                 Load.Loading -> item { LoadingBox() }
                 is Load.Error -> item { ErrorBox(s.message, vm::load) }
                 is Load.Success -> {
-                    if (s.data.isEmpty()) item { EmptyBox("Ezen a napon nincs indulás erről a megállóról.") }
+                    if (s.data.isEmpty()) item { EmptyBox(tr("Ezen a napon nincs indulás erről a megállóról.", "No departures from this stop on this day.")) }
                     val isToday = date == TimeUtil.today()
                     items(visible, key = { keyOf(it) }) { p ->
                         PatternTimetable(p, highlightNext = isToday)
@@ -217,9 +221,9 @@ fun TimetableScreen(
                         vm.setDate(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
                     }
                     showPicker = false
-                }) { Text("Kiválasztás") }
+                }) { Text(tr("Kiválasztás", "Select")) }
             },
-            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Mégse") } },
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text(tr("Mégse", "Cancel")) } },
         ) {
             DatePicker(state = pickerState)
         }

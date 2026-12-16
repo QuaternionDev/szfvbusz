@@ -90,6 +90,8 @@ import hu.szfvbus.ui.common.AlertBanner
 import hu.szfvbus.ui.common.EarlyLoginWarning
 import hu.szfvbus.ui.common.forLine
 import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.util.enPlural
+import hu.szfvbus.util.tr
 import java.time.LocalTime
 import kotlin.math.roundToInt
 
@@ -129,7 +131,7 @@ internal fun PanelHeader(
         }
         actions()
         if (onClose != null) {
-            IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Bezárás") }
+            IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = tr("Bezárás", "Close")) }
         }
     }
 }
@@ -152,7 +154,7 @@ private fun FavoriteButton(isFavorite: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
             if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-            contentDescription = if (isFavorite) "Eltávolítás a kedvencek közül" else "Kedvencekhez adás",
+            contentDescription = if (isFavorite) tr("Eltávolítás a kedvencek közül", "Remove from favourites") else tr("Kedvencekhez adás", "Add to favourites"),
             tint = if (isFavorite) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -182,13 +184,14 @@ fun OverviewPanel(
             val now = TimeUtil.nowDateTime().toLocalTime()
             val night = now >= LocalTime.of(1, 0) && now < LocalTime.of(4, 30)
             PanelHeader(
-                title = "Székesfehérvár élőben",
+                title = tr("Székesfehérvár élőben", "Székesfehérvár live"),
                 subtitle = when {
-                    error != null && updatedAt == null -> "Nem sikerült lekérni a járműveket"
-                    updatedAt == null -> "Járművek betöltése…"
-                    local == 0 && night -> "Éjszaka nem járnak a helyi buszok, jó éjszakát!"
-                    local == 0 -> "Most egy helyi busz sem látszik élőben a térképen"
-                    else -> "$local helyi busz látszik élőben · frissítve ${TimeUtil.clock(updatedAt)}"
+                    error != null && updatedAt == null -> tr("Nem sikerült lekérni a járműveket", "Could not load the vehicles")
+                    updatedAt == null -> tr("Járművek betöltése…", "Loading vehicles…")
+                    local == 0 && night -> tr("Éjszaka nem járnak a helyi buszok, jó éjszakát!", "Local buses do not run at night. Good night!")
+                    local == 0 -> tr("Most egy helyi busz sem látszik élőben a térképen", "No local bus is visible live on the map right now")
+                    else -> tr("$local helyi busz látszik élőben", enPlural(local, "1 local bus visible live", "$local local buses visible live")) +
+                        tr(" · frissítve ", " · updated ") + TimeUtil.clock(updatedAt)
                 },
             )
         }
@@ -201,7 +204,11 @@ fun OverviewPanel(
                 val lines = net.lines.filter { it.id in running }
                 item {
                     Text(
-                        if (lines.isEmpty()) "Most egy helyi busz sem látszik élőben a térképen." else "Élőben látható vonalak",
+                        if (lines.isEmpty()) {
+                            tr("Most egy helyi busz sem látszik élőben a térképen.", "No local bus is visible live on the map right now.")
+                        } else {
+                            tr("Élőben látható vonalak", "Lines visible live")
+                        },
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -224,8 +231,12 @@ fun OverviewPanel(
                 }
                 item {
                     Text(
-                        "Koppints egy buszra a menetéhez, egy megállóra az indulásokhoz. " +
-                            "Hosszan nyomva a térképen útvonalat tervezhetsz.",
+                        tr(
+                            "Koppints egy buszra a menetéhez, egy megállóra az indulásokhoz. " +
+                                "Hosszan nyomva a térképen útvonalat tervezhetsz.",
+                            "Tap a bus for its trip, or a stop for its departures. " +
+                                "Long-press the map to plan a route.",
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp),
@@ -266,13 +277,13 @@ fun StopPanel(
         state = listState,
         header = {
             PanelHeader(
-                title = group?.name ?: "Megálló",
+                title = group?.name ?: tr("Megálló", "Stop"),
                 subtitle = group?.lines?.takeIf { it.isNotEmpty() }
-                    ?.sortedWith(LineNameComparator)?.joinToString(", ", prefix = "Vonalak: "),
+                    ?.sortedWith(LineNameComparator)?.joinToString(", ", prefix = tr("Vonalak: ", "Lines: ")),
                 actions = {
                     FavoriteButton(isFavorite, onFavorite)
                     IconButton(onClick = onTimetable) {
-                        Icon(Icons.Default.Schedule, contentDescription = "Menetrend")
+                        Icon(Icons.Default.Schedule, contentDescription = tr("Menetrend", "Timetable"))
                     }
                 },
                 onClose = onClose,
@@ -282,7 +293,7 @@ fun StopPanel(
     ) {
         loadState(departures, onRetry) { list ->
             if (list.isEmpty()) {
-                item { EmptyBox("A következő órákban nincs indulás erről a megállóról.") }
+                item { EmptyBox(tr("A következő órákban nincs indulás erről a megállóról.", "No departures from this stop in the next few hours.")) }
             } else {
                 for (direction in directionGroups(list, stops, firstStopId)) {
                     item(key = "h-${direction.label}") {
@@ -297,7 +308,7 @@ fun StopPanel(
                     if (direction.departures.isEmpty()) {
                         item(key = "e-${direction.label}") {
                             Text(
-                                "Erre a következő órákban nem indul járat.",
+                                tr("Erre a következő órákban nem indul járat.", "No departures this way in the next few hours."),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -323,7 +334,7 @@ fun StopPanel(
                             TextButton(
                                 onClick = { expanded = if (open) expanded - direction.label else expanded + direction.label },
                                 modifier = Modifier.padding(start = 8.dp),
-                            ) { Text(if (open) "Kevesebb" else "További $hidden indulás") }
+                            ) { Text(if (open) tr("Kevesebb", "Less") else tr("További $hidden indulás", enPlural(hidden, "1 more departure", "$hidden more departures"))) }
                         }
                     }
                 }
@@ -367,10 +378,10 @@ fun TripPanel(
             val isLocal = details?.isLocal ?: vehicle?.isLocal ?: true
             val delay = details?.currentDelay(now)
             PanelHeader(
-                title = details?.headsign ?: vehicle?.headsign ?: "Járat",
+                title = details?.headsign ?: vehicle?.headsign ?: tr("Járat", "Trip"),
                 subtitle = buildList {
                     if (vehicle != null && vehicle.label.isNotEmpty()) add(vehicle.label)
-                    if (delay != null) add(TimeUtil.delayText(delay)) else if (details != null) add("menetrend szerint")
+                    if (delay != null) add(TimeUtil.delayText(delay)) else if (details != null) add(tr("menetrend szerint", "scheduled"))
                     val kmh = vehicle?.speedMps?.let { (it * 3.6).roundToInt() }
                     if (kmh != null && kmh > 0) add("$kmh km/h")
                 }.joinToString(" · ").ifEmpty { null },
@@ -389,7 +400,7 @@ fun TripPanel(
                         IconButton(onClick = { onWatch(details) }) {
                             Icon(
                                 Icons.Default.NotificationAdd,
-                                contentDescription = "Járatfigyelés",
+                                contentDescription = tr("Járatfigyelés", "Trip watch"),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -398,7 +409,7 @@ fun TripPanel(
                         IconButton(onClick = onFollow) {
                             Icon(
                                 if (follow) Icons.Default.GpsFixed else Icons.Default.GpsNotFixed,
-                                contentDescription = if (follow) "Követés kikapcsolása" else "Jármű követése",
+                                contentDescription = if (follow) tr("Követés kikapcsolása", "Stop following") else tr("Jármű követése", "Follow vehicle"),
                                 tint = if (follow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -417,7 +428,7 @@ fun TripPanel(
                     if (wheelchair) {
                         Icon(
                             Icons.AutoMirrored.Filled.Accessible,
-                            contentDescription = "Akadálymentes",
+                            contentDescription = tr("Akadálymentes", "Wheelchair accessible"),
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.primary,
                         )
@@ -426,7 +437,7 @@ fun TripPanel(
                     if (payAndGo) PayAndGoChip(onPayAndGoInfo)
                     if (notLive) {
                         Text(
-                            "Ez a busz most nem követhető élőben",
+                            tr("Ez a busz most nem követhető élőben", "This bus cannot be tracked live right now"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -578,12 +589,12 @@ fun LinePanel(
     PanelLayout(
         header = {
             PanelHeader(
-                title = details?.line?.longName?.ifEmpty { null } ?: "Vonal",
+                title = details?.line?.longName?.ifEmpty { null } ?: tr("Vonal", "Line"),
                 // Nem minden busz küld helyzetet, ezért csak azt mondjuk, mi látszik, azt nem, mi közlekedik.
                 subtitle = if (vehiclesOnLine > 0) {
-                    "$vehiclesOnLine busz látszik élőben"
+                    tr("$vehiclesOnLine busz látszik élőben", enPlural(vehiclesOnLine, "1 bus visible live", "$vehiclesOnLine buses visible live"))
                 } else {
-                    "Most nem látszik élőben busz – nem minden busz követhető még"
+                    tr("Most nem látszik élőben busz – nem minden busz követhető még", "No bus visible live right now – not every bus can be tracked yet")
                 },
                 leading = details?.let { { LineBadge(it.line.shortName, Color(it.line.color)) } },
                 actions = { if (details != null) FavoriteButton(isFavorite, onFavorite) },
@@ -616,11 +627,11 @@ fun LinePanel(
             }
             val pattern = mains.getOrNull(direction) ?: mains.firstOrNull()
             if (pattern == null) {
-                item { EmptyBox("Ez a vonal ma nem közlekedik.") }
+                item { EmptyBox(tr("Ez a vonal ma nem közlekedik.", "This line does not run today.")) }
             } else {
                 item {
                     Text(
-                        "Koppints egy megállóra a menetrendjéhez",
+                        tr("Koppints egy megállóra a menetrendjéhez", "Tap a stop for its timetable"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -658,7 +669,7 @@ fun ItineraryPanel(
             PanelHeader(
                 title = "${TimeUtil.clock(itinerary.start)} – ${TimeUtil.clock(itinerary.end)}",
                 subtitle = "${TimeUtil.durationText(itinerary.durationSec)} · " +
-                    "${itinerary.walkDistanceM.roundToInt()} m gyaloglás",
+                    "${itinerary.walkDistanceM.roundToInt()} m " + tr("gyaloglás", "walking"),
                 onClose = onClose,
             )
             HorizontalDivider()
@@ -673,7 +684,7 @@ fun ItineraryPanel(
                 Box(Modifier.size(12.dp).clip(CircleShape).background(Color(MapViewModel.END_COLOR)))
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "Érkezés: ${itinerary.legs.last().to.name} · ${TimeUtil.clock(itinerary.end)}",
+                    tr("Érkezés: ", "Arrival: ") + "${itinerary.legs.last().to.name} · ${TimeUtil.clock(itinerary.end)}",
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -693,7 +704,7 @@ fun LegRow(leg: Leg, onClick: () -> Unit) {
     ) {
         Box(Modifier.width(48.dp), contentAlignment = Alignment.TopCenter) {
             if (leg.mode == LegMode.WALK) {
-                Icon(Icons.AutoMirrored.Filled.DirectionsWalk, contentDescription = "Gyalog")
+                Icon(Icons.AutoMirrored.Filled.DirectionsWalk, contentDescription = tr("Gyalog", "Walk"))
             } else {
                 LineBadge(leg.line.orEmpty(), lineColorOf(leg.line.orEmpty(), leg.mode == LegMode.BUS))
             }
@@ -702,7 +713,7 @@ fun LegRow(leg: Leg, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             if (leg.mode == LegMode.WALK) {
                 Text(
-                    "Séta ${TimeUtil.durationText(leg.end - leg.start)} (${leg.distanceM.roundToInt()} m)",
+                    tr("Séta", "Walk") + " ${TimeUtil.durationText(leg.end - leg.start)} (${leg.distanceM.roundToInt()} m)",
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
@@ -712,7 +723,7 @@ fun LegRow(leg: Leg, onClick: () -> Unit) {
                 )
             } else {
                 Text(
-                    leg.headsign?.let { "→ $it" } ?: "Busz",
+                    leg.headsign?.let { "→ $it" } ?: tr("Busz", "Bus"),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                 )
@@ -733,7 +744,7 @@ fun LegRow(leg: Leg, onClick: () -> Unit) {
                 )
                 val stops = leg.intermediateStops.size + 1
                 Text(
-                    "$stops megálló · ${TimeUtil.durationText(leg.end - leg.start)}" +
+                    tr("$stops megálló", enPlural(stops, "1 stop", "$stops stops")) + " · ${TimeUtil.durationText(leg.end - leg.start)}" +
                         if (leg.isRealtime) " · ${TimeUtil.delayText(leg.departureDelaySec)}" else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -754,7 +765,7 @@ fun LegChips(itinerary: Itinerary, modifier: Modifier = Modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.AutoMirrored.Filled.DirectionsWalk,
-                        contentDescription = "Gyalog",
+                        contentDescription = tr("Gyalog", "Walk"),
                         modifier = Modifier.size(18.dp),
                     )
                     Text(

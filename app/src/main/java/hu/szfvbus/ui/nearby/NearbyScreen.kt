@@ -56,6 +56,8 @@ import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.ui.common.rememberNow
+import hu.szfvbus.util.Lang
+import hu.szfvbus.util.tr
 import hu.szfvbus.util.userMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -137,7 +139,7 @@ class NearbyViewModel(container: AppContainer) : ViewModel() {
             val here: GeoPoint = location.lastKnown()
                 ?: withTimeoutOrNull(12_000) { location.updates().first() }
                 ?: run {
-                    _state.value = Load.Error("Nem sikerült meghatározni a helyzetedet. Be van kapcsolva a helymeghatározás?")
+                    _state.value = Load.Error(tr("Nem sikerült meghatározni a helyzetedet. Be van kapcsolva a helymeghatározás?", "Could not determine your location. Is location turned on?"))
                     return
                 }
             val showIntercity = prefs.prefs.first().showIntercity
@@ -193,10 +195,10 @@ fun NearbyScreen(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = { Text("Közelben") },
+                title = { Text(tr("Közelben", "Nearby")) },
                 actions = {
                     IconButton(onClick = onRequestLocation) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Frissítés")
+                        Icon(Icons.Default.Refresh, contentDescription = tr("Frissítés", "Refresh"))
                     }
                 },
             )
@@ -210,10 +212,10 @@ fun NearbyScreen(
             ) {
                 Icon(Icons.Default.LocationOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(
-                    "A közeli indulások megtekintéséhez engedélyezd a helymeghatározást.",
+                    tr("A közeli indulások megtekintéséhez engedélyezd a helymeghatározást.", "Allow location access to see nearby departures."),
                     modifier = Modifier.padding(vertical = 16.dp),
                 )
-                Button(onClick = onRequestLocation) { Text("Engedélyezés") }
+                Button(onClick = onRequestLocation) { Text(tr("Engedélyezés", "Allow")) }
             }
             return@Scaffold
         }
@@ -226,8 +228,10 @@ fun NearbyScreen(
                     if (s.data.isEmpty()) {
                         item {
                             EmptyBox(
-                                "${distanceLabel(radius)}-en belül nincs induló járat a következő két órában." +
-                                    if (radius < NEARBY_RADII.last()) " Próbáld nagyobb távolsággal." else "",
+                                tr(
+                                    "${distanceLabel(radius)}-en belül nincs induló járat a következő két órában.",
+                                    "No departures within ${distanceLabel(radius)} in the next two hours.",
+                                ) + if (radius < NEARBY_RADII.last()) tr(" Próbáld nagyobb távolsággal.", " Try a larger distance.") else "",
                             )
                         }
                     }
@@ -298,4 +302,4 @@ private fun RadiusPicker(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 private fun distanceLabel(meters: Int): String =
-    if (meters < 1000) "$meters m" else "%s km".format((meters / 1000.0).toString().removeSuffix(".0").replace('.', ','))
+    if (meters < 1000) "$meters m" else "%s km".format((meters / 1000.0).toString().removeSuffix(".0").let { if (Lang.english) it else it.replace('.', ',') })

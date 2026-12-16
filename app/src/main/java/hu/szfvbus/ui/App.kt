@@ -83,15 +83,19 @@ import hu.szfvbus.ui.theme.christmasNavContainer
 import hu.szfvbus.ui.timetable.TimetableScreen
 import hu.szfvbus.ui.watch.CustomNotificationsScreen
 import hu.szfvbus.ui.watch.WatchDraft
+import hu.szfvbus.util.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-enum class Tab(val label: String, val icon: ImageVector) {
-    MAP("Térkép", Icons.Default.Map),
-    NEARBY("Közelben", Icons.Default.NearMe),
-    LINES("Járatok", Icons.Default.FormatListNumbered),
-    PLANNER("Tervező", Icons.Default.Directions),
-    FAVORITES("Kedvencek", Icons.Default.Star),
+enum class Tab(private val hu: String, private val en: String, val icon: ImageVector) {
+    MAP("Térkép", "Map", Icons.Default.Map),
+    NEARBY("Közelben", "Nearby", Icons.Default.NearMe),
+    LINES("Járatok", "Lines", Icons.Default.FormatListNumbered),
+    PLANNER("Tervező", "Planner", Icons.Default.Directions),
+    FAVORITES("Kedvencek", "Favourites", Icons.Default.Star),
+    ;
+
+    val label: String get() = tr(hu, en)
 }
 
 /** A fülek fölött megnyíló, teljes képernyős oldalak. */
@@ -186,7 +190,7 @@ fun SzfvBusAppUi(
                 hasLocation = true
                 locationVersion++
                 if (tab == Tab.MAP && !mapVm.centerOnMyLocation()) {
-                    Toast.makeText(context, "Helymeghatározás folyamatban…", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("Helymeghatározás folyamatban…", "Finding your location…"), Toast.LENGTH_SHORT).show()
                 }
             } else {
                 permissionLauncher.launch(
@@ -475,7 +479,7 @@ fun SzfvBusAppUi(
                     onOk = { mapVm.answerUsageStats(keepOn = true) },
                     onHide = {},
                     onDecline = { mapVm.answerUsageStats(keepOn = false) },
-                    declineText = "Kikapcsolom",
+                    declineText = tr("Kikapcsolom", "Turn it off"),
                 )
             }
             queued != null -> key(queued.id) {
@@ -486,7 +490,11 @@ fun SzfvBusAppUi(
                     canHide = !queued.showOnce,
                     onOk = { if (queued.showOnce) mapVm.hideNotice(queued.id) else mapVm.closeNotice(queued.id) },
                     onHide = { mapVm.hideNotice(queued.id) },
-                    onAction = (queued as? LaunchNotice.Christmas)?.let { notice -> { mapVm.acceptChristmasTheme(notice) } },
+                    onAction = when (queued) {
+                        is LaunchNotice.Christmas -> { { mapVm.acceptChristmasTheme(queued) } }
+                        LaunchNotice.Language -> { { mapVm.acceptEnglish(context) } }
+                        else -> null
+                    },
                 )
             }
             pendingUpdate != null -> UpdateDialog(

@@ -63,6 +63,7 @@ import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.SectionHeader
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.ui.common.rememberNow
+import hu.szfvbus.util.tr
 import hu.szfvbus.widget.FavoritesWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -128,7 +129,7 @@ class FavoritesViewModel(container: AppContainer) : ViewModel() {
                 val stop = net.stops[id]
                 val group = stop?.let { net.group(it.name) }
                 val result: Load<List<DirectionGroup>> = if (group == null) {
-                    Load.Error("A megálló már nem szerepel a hálózatban")
+                    Load.Error(tr("A megálló már nem szerepel a hálózatban", "The stop is no longer in the network"))
                 } else {
                     try {
                         val departures = repo.departures(group.sameDirection(listOf(id)), count = 4, rangeSec = 12 * 3600)
@@ -140,18 +141,18 @@ class FavoritesViewModel(container: AppContainer) : ViewModel() {
                         throw e
                     } catch (e: Exception) {
                         _stops.value.firstOrNull { it.directionId == id }?.departures?.takeIf { it is Load.Success }
-                            ?: Load.Error("Nem sikerült frissíteni")
+                            ?: Load.Error(tr("Nem sikerült frissíteni", "Could not refresh"))
                     }
                 }
                 val platforms = group?.stops.orEmpty().mapNotNull { s -> s.platformLabel?.let { s.id to it } }.toMap()
-                FavoriteStop(stop?.name ?: "Ismeretlen megálló", result, platforms, directionId = id)
+                FavoriteStop(stop?.name ?: tr("Ismeretlen megálló", "Unknown stop"), result, platforms, directionId = id)
             }
         }
         val stops = names.map { name ->
             async {
                 val group = net.group(name)
                 val result: Load<List<DirectionGroup>> = if (group == null) {
-                    Load.Error("A megálló már nem szerepel a hálózatban")
+                    Load.Error(tr("A megálló már nem szerepel a hálózatban", "The stop is no longer in the network"))
                 } else {
                     try {
                         val departures = repo.departures(group.ids, count = 4, rangeSec = 12 * 3600)
@@ -163,7 +164,7 @@ class FavoritesViewModel(container: AppContainer) : ViewModel() {
                         throw e
                     } catch (e: Exception) {
                         _stops.value.firstOrNull { it.name == name }?.departures?.takeIf { it is Load.Success }
-                            ?: Load.Error("Nem sikerült frissíteni")
+                            ?: Load.Error(tr("Nem sikerült frissíteni", "Could not refresh"))
                     }
                 }
                 val platforms = group?.stops.orEmpty().mapNotNull { s -> s.platformLabel?.let { s.id to it } }.toMap()
@@ -209,7 +210,7 @@ fun FavoritesScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        topBar = { TopAppBar(title = { Text("Kedvencek") }) },
+        topBar = { TopAppBar(title = { Text(tr("Kedvencek", "Favourites")) }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             if (prefs == null) {
@@ -219,14 +220,18 @@ fun FavoritesScreen(
             if (stops.isEmpty() && favoriteLines.isEmpty()) {
                 item {
                     EmptyBox(
-                        "Még nincs kedvenced.\nEgy megálló vagy vonal paneljén a ☆ gombbal adhatsz hozzá, " +
-                            "egy megállónak csak az egyik irányát pedig az iránya melletti ☆ gombbal.",
+                        tr(
+                            "Még nincs kedvenced.\nEgy megálló vagy vonal paneljén a ☆ gombbal adhatsz hozzá, " +
+                                "egy megállónak csak az egyik irányát pedig az iránya melletti ☆ gombbal.",
+                            "No favourites yet.\nAdd one with the ☆ button on a stop or line panel, " +
+                                "or add just one direction of a stop with the ☆ button next to that direction.",
+                        ),
                     )
                 }
             }
             if (stops.isNotEmpty()) {
                 item(key = "widget") { WidgetHint() }
-                item { SectionHeader("Megállók") }
+                item { SectionHeader(tr("Megállók", "Stops")) }
             }
             items(stops, key = { it.key }) { fav ->
                 if (fav.directionId != null) {
@@ -258,7 +263,7 @@ fun FavoritesScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         IconButton(onClick = { vm.removeStop(fav.name) }) {
-                            Icon(Icons.Default.Star, contentDescription = "Eltávolítás", tint = Color(0xFFFFB300))
+                            Icon(Icons.Default.Star, contentDescription = tr("Eltávolítás", "Remove"), tint = Color(0xFFFFB300))
                         }
                     }
                     when (val d = fav.departures) {
@@ -270,7 +275,7 @@ fun FavoritesScreen(
                         )
                         is Load.Success -> if (d.data.isEmpty()) {
                             Text(
-                                "Nincs indulás a következő órákban.",
+                                tr("Nincs indulás a következő órákban.", "No departures in the next few hours."),
                                 modifier = Modifier.padding(16.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -296,7 +301,7 @@ fun FavoritesScreen(
                     }
                 }
             }
-            if (favoriteLines.isNotEmpty()) item { SectionHeader("Vonalak") }
+            if (favoriteLines.isNotEmpty()) item { SectionHeader(tr("Vonalak", "Lines")) }
             items(favoriteLines, key = { "l-" + it.id }) { line ->
                 Row(
                     Modifier.fillMaxWidth().clickable { onLine(line) }.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -345,13 +350,13 @@ private fun FavoriteDirectionCard(
                     color = MaterialTheme.colorScheme.error,
                 )
                 IconButton(onClick = onRemove) {
-                    Icon(Icons.Default.Star, contentDescription = "Eltávolítás", tint = Color(0xFFFFB300))
+                    Icon(Icons.Default.Star, contentDescription = tr("Eltávolítás", "Remove"), tint = Color(0xFFFFB300))
                 }
             }
             is Load.Success -> {
                 val direction = d.data.firstOrNull()
                 DirectionHeader(
-                    direction?.label ?: "Indulások erről a peronról",
+                    direction?.label ?: tr("Indulások erről a peronról", "Departures from this platform"),
                     direction?.platforms.orEmpty(),
                     onClick = { onStopGroup(fav.name, fav.directionId) },
                     isFavorite = true,
@@ -359,7 +364,7 @@ private fun FavoriteDirectionCard(
                 )
                 if (direction == null || direction.departures.isEmpty()) {
                     Text(
-                        "Erre a következő órákban nem indul járat.",
+                        tr("Erre a következő órákban nem indul járat.", "No departures this way in the next few hours."),
                         modifier = Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -406,17 +411,22 @@ private fun WidgetHint() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Widgets, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Kedvencek a kezdőképernyőn", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(tr("Kedvencek a kezdőképernyőn", "Favourites on the home screen"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.width(8.dp))
                 BetaBadge()
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                if (canPin) {
-                    "Widgettel az alkalmazás megnyitása nélkül is látod a kedvenc megállóid következő indulásait."
+                tr(
+                    "Widgettel az alkalmazás megnyitása nélkül is látod a kedvenc megállóid következő indulásait.",
+                    "With a widget you can see the next departures from your favourite stops without opening the app.",
+                ) + if (canPin) {
+                    ""
                 } else {
-                    "Widgettel az alkalmazás megnyitása nélkül is látod a kedvenc megállóid következő indulásait. " +
-                        "Nyomd hosszan a kezdőképernyőt, és a Widgetek között keresd a SzfvBuszt."
+                    tr(
+                        " Nyomd hosszan a kezdőképernyőt, és a Widgetek között keresd a SzfvBuszt.",
+                        " Long-press the home screen and look for SzfvBusz among the widgets.",
+                    )
                 },
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -424,7 +434,7 @@ private fun WidgetHint() {
                 TextButton(
                     onClick = { manager.requestPinAppWidget(ComponentName(context, FavoritesWidget::class.java), null, null) },
                     modifier = Modifier.align(Alignment.End),
-                ) { Text("Widget hozzáadása") }
+                ) { Text(tr("Widget hozzáadása", "Add widget")) }
             }
         }
     }

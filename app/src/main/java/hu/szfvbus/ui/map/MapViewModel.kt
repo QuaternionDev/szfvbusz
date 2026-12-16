@@ -1,5 +1,6 @@
 package hu.szfvbus.ui.map
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hu.szfvbus.AppContainer
@@ -35,8 +36,11 @@ import hu.szfvbus.data.model.keepNewestVehicles
 import hu.szfvbus.ride.RideRequest
 import hu.szfvbus.ride.RideSession
 import hu.szfvbus.ui.common.Load
+import hu.szfvbus.util.tr
 import hu.szfvbus.util.userMessage
+import hu.szfvbus.util.AppLanguage
 import hu.szfvbus.util.DevClock
+import hu.szfvbus.util.Lang
 import hu.szfvbus.util.TimeUtil
 import hu.szfvbus.util.bearingDeg
 import hu.szfvbus.util.distanceM
@@ -176,13 +180,16 @@ class MapViewModel(container: AppContainer) : ViewModel() {
     /** Az ebben a menetben „Rendben” vagy „Ne mutasd újra” gombbal bezárt figyelmeztetések. */
     private val closedNotices = MutableStateFlow(emptySet<String>())
 
+    /** Idegen nyelvű telefonon, amíg magyar a felület, egyszer felajánljuk az angolt. */
+    private val offerEnglish = Lang.systemIsForeign() && !Lang.english
+
     /** A még megjelenítendő indítási figyelmeztetések, sorrendben. */
     val launchNotices: StateFlow<List<LaunchNotice>> = combine(launchAlerts, prefs, closedNotices) { alerts, p, closed ->
-        noticeQueue(alerts.orEmpty(), p.hiddenNotices, closed, christmasNotice(p))
+        noticeQueue(alerts.orEmpty(), p.hiddenNotices, closed, christmasNotice(p), offerEnglish)
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
-        noticeQueue(emptyList(), prefs.value.hiddenNotices, emptySet(), christmasNotice(prefs.value)),
+        noticeQueue(emptyList(), prefs.value.hiddenNotices, emptySet(), christmasNotice(prefs.value), offerEnglish),
     )
 
     /** Hány figyelmeztetés zárult be eddig (a „2 / 8” számlálóhoz). */
@@ -427,7 +434,7 @@ class MapViewModel(container: AppContainer) : ViewModel() {
     private suspend fun loadDepartures(sel: Selection.StopGroup) {
         val group = (network.value as? Load.Success)?.data?.group(sel.name)
         if (group == null) {
-            _departures.value = Load.Error("Ismeretlen megálló")
+            _departures.value = Load.Error(tr("Ismeretlen megálló", "Unknown stop"))
             return
         }
         try {
@@ -451,7 +458,7 @@ class MapViewModel(container: AppContainer) : ViewModel() {
         try {
             val details = repo.trip(tripId, serviceDate)
             if (details == null) {
-                _trip.value = Load.Error("A járat adatai nem érhetők el")
+                _trip.value = Load.Error(tr("A járat adatai nem érhetők el", "Trip details are not available"))
                 return
             }
             _trip.value = Load.Success(details)
@@ -479,7 +486,7 @@ class MapViewModel(container: AppContainer) : ViewModel() {
         try {
             val details = repo.route(sel.routeId)
             if (details == null) {
-                _route.value = Load.Error("A vonal adatai nem érhetők el")
+                _route.value = Load.Error(tr("A vonal adatai nem érhetők el", "Line details are not available"))
                 return
             }
             _route.value = Load.Success(details)
@@ -856,6 +863,12 @@ class MapViewModel(container: AppContainer) : ViewModel() {
         }
     }
 
+    /** „Switch to English”: a figyelmeztetés többé nem jelenik meg, és a felület angolra vált. */
+    fun acceptEnglish(context: Context) {
+        hideNotice(LaunchNotice.Language.id)
+        Lang.set(context, AppLanguage.EN)
+    }
+
     /** „Rendben”: a figyelmeztetés a következő indításkor újra megjelenik. */
     fun closeNotice(id: String) {
         closedNotices.update { it + id }
@@ -866,7 +879,7 @@ class MapViewModel(container: AppContainer) : ViewModel() {
         closedNotices.update { it + id }
         val current = (_alerts.value + launchAlerts.value.orEmpty()).map { it.id }.toSet() +
             LaunchNotice.LiveCoverage.id + LaunchNotice.Unofficial.id + LaunchNotice.TravelPass.id + LaunchNotice.PayAndGo.id +
-            LaunchNotice.Christmas(TimeUtil.today().year).id + LaunchNotice.UsageStats.id
+            LaunchNotice.Christmas(TimeUtil.today().year).id + LaunchNotice.UsageStats.id + LaunchNotice.Language.id
         viewModelScope.launch { userPrefs.hideNotice(id, current) }
     }
 
@@ -910,8 +923,8 @@ class MapViewModel(container: AppContainer) : ViewModel() {
                         MapLabeledPoint(GeoPoint(it.lat, it.lon), mapName(it.name, it.platformLabel), color, it.stopId)
                     },
                     endpoints = listOf(
-                        MapLabeledPoint(GeoPoint(boardStop.lat, boardStop.lon), "Felszállás", START_COLOR),
-                        MapLabeledPoint(GeoPoint(alightStop.lat, alightStop.lon), "Leszállás", END_COLOR),
+                        MapLabeledPoint(GeoPoint(boardStop.lat, boardStop.lon), tr("Felszállás", "Board"), START_COLOR),
+                        MapLabeledPoint(GeoPoint(alightStop.lat, alightStop.lon), tr("Leszállás", "Get off"), END_COLOR),
                     ),
                 )
             }
@@ -964,8 +977,8 @@ class MapViewModel(container: AppContainer) : ViewModel() {
                     )
                 },
                 endpoints = listOf(
-                    MapLabeledPoint(it.legs.first().from.point, "Indulás", START_COLOR),
-                    MapLabeledPoint(it.legs.last().to.point, "Érkezés", END_COLOR),
+                    MapLabeledPoint(it.legs.first().from.point, tr("Indulás", "Start"), START_COLOR),
+                    MapLabeledPoint(it.legs.last().to.point, tr("Érkezés", "Arrival"), END_COLOR),
                 ),
             )
         }

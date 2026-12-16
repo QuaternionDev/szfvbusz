@@ -41,6 +41,8 @@ import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.ui.common.period
+import hu.szfvbus.ui.notice.HUNGARIAN_ONLY_NOTE
+import hu.szfvbus.util.tr
 import hu.szfvbus.util.userMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,13 +81,13 @@ fun AlertsScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Forgalmi hírek") },
+                title = { Text(tr("Forgalmi hírek", "Service news")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Vissza") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Vissza", "Back")) }
                 },
                 actions = {
                     IconButton(onClick = { vm.load(force = true) }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Frissítés")
+                        Icon(Icons.Default.Refresh, contentDescription = tr("Frissítés", "Refresh"))
                     }
                 },
             )
@@ -96,11 +98,15 @@ fun AlertsScreen(onBack: () -> Unit) {
                 Load.Loading -> item { LoadingBox() }
                 is Load.Error -> item { ErrorBox(s.message, { vm.load(force = true) }) }
                 is Load.Success -> {
-                    if (s.data.isEmpty()) item { EmptyBox("Jelenleg nincs a helyi járatokat érintő forgalmi változás.") }
+                    if (s.data.isEmpty()) item { EmptyBox(tr("Jelenleg nincs a helyi járatokat érintő forgalmi változás.", "There are currently no service changes affecting local lines.")) }
                     item {
                         Text(
-                            "Forrás: MÁVINFORM (mavcsoport.hu) és a MÁV Plusz menetrendi adatai. " +
-                                "Új változásnál értesítést küldünk.",
+                            tr(
+                                "Forrás: MÁVINFORM (mavcsoport.hu) és a MÁV Plusz menetrendi adatai. " +
+                                    "Új változásnál értesítést küldünk.",
+                                "Source: MÁVINFORM (mavcsoport.hu) and MÁV Plusz timetable data. " +
+                                    "We send a notification when there is a new change. " + HUNGARIAN_ONLY_NOTE,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -111,7 +117,7 @@ fun AlertsScreen(onBack: () -> Unit) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (alert.lines.isNotEmpty()) {
                                     Text(
-                                        "Érintett vonalak: ${alert.lines.joinToString(", ")}",
+                                        tr("Érintett vonalak: ", "Affected lines: ") + alert.lines.joinToString(", "),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
@@ -130,7 +136,7 @@ fun AlertsScreen(onBack: () -> Unit) {
                                         runCatching {
                                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                         }
-                                    }) { Text("Részletek") }
+                                    }) { Text(tr("Részletek", "Details")) }
                                 }
                             }
                         }

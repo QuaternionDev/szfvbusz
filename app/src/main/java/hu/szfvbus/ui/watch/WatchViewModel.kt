@@ -13,6 +13,7 @@ import hu.szfvbus.data.model.TripDetails
 import hu.szfvbus.ui.common.Load
 import hu.szfvbus.util.LineNameComparator
 import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.util.tr
 import hu.szfvbus.util.userMessage
 import hu.szfvbus.watch.TripWatchScheduler
 import kotlinx.coroutines.CancellationException
@@ -149,7 +150,7 @@ class WatchViewModel(app: SzfvBusApp) : ViewModel() {
         routeJob?.cancel()
         routeJob = viewModelScope.launch {
             _route.value = Load.Loading
-            _route.value = load { repo.route(routeId) ?: throw IllegalStateException("Ez a vonal nem található.") }
+            _route.value = load { repo.route(routeId) ?: throw IllegalStateException(tr("Ez a vonal nem található.", "This line was not found.")) }
         }
     }
 
@@ -288,11 +289,11 @@ class WatchViewModel(app: SzfvBusApp) : ViewModel() {
 
         /** Miért nem menthető még a beállítás; null, ha menthető. */
         fun problemOf(state: EditorState, now: Long = TimeUtil.nowSec()): String? {
-            val watch = buildWatch(state) ?: return "Válassz járatot."
+            val watch = buildWatch(state) ?: return tr("Válassz járatot.", "Choose a trip.")
             return when {
-                state.repeating && state.days.isEmpty() -> "Válassz legalább egy napot."
+                state.repeating && state.days.isEmpty() -> tr("Válassz legalább egy napot.", "Choose at least one day.")
                 !state.repeating && TripWatchPlan.next(watch, now, emptySet()) == null ->
-                    "Ez az indulás már elment. Válassz egy későbbit, vagy figyeld rendszeresen."
+                    tr("Ez az indulás már elment. Válassz egy későbbit, vagy figyeld rendszeresen.", "This departure has already left. Choose a later one, or watch it regularly.")
                 else -> null
             }
         }

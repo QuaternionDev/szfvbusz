@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import hu.szfvbus.BuildConfig
 import hu.szfvbus.data.api.AppRelease
+import hu.szfvbus.util.tr
 
 /**
  * Értesítés az új verzióról. A „Letöltés” a kiadás GitHub-oldalát nyitja meg, ahol a változások és
@@ -27,13 +28,22 @@ fun UpdateDialog(release: AppRelease, onLater: () -> Unit, onSkip: () -> Unit) {
     AlertDialog(
         onDismissRequest = onLater,
         icon = { Icon(Icons.Default.SystemUpdate, contentDescription = null) },
-        title = { Text("Új verzió: ${release.tag}") },
+        title = { Text(tr("Új verzió", "New version") + ": ${release.tag}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Elérhető az SzfvBusz új verziója. Most a v${BuildConfig.VERSION_NAME} van a telefonodon.")
                 Text(
-                    "A letöltési oldalon a változások is olvashatók. Az új APK-t a régi fölé telepítheted, " +
-                        "a kedvenceid és a beállításaid megmaradnak.",
+                    tr(
+                        "Elérhető az SzfvBusz új verziója. Most a v${BuildConfig.VERSION_NAME} van a telefonodon.",
+                        "A new version of SzfvBusz is available. Your phone has v${BuildConfig.VERSION_NAME} now.",
+                    ),
+                )
+                Text(
+                    tr(
+                        "A letöltési oldalon a változások is olvashatók. Az új APK-t a régi fölé telepítheted, " +
+                            "a kedvenceid és a beállításaid megmaradnak.",
+                        "The download page also lists the changes. You can install the new APK over the old one; " +
+                            "your favourites and settings are kept.",
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -43,11 +53,11 @@ fun UpdateDialog(release: AppRelease, onLater: () -> Unit, onSkip: () -> Unit) {
             TextButton(onClick = {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.url))) }
                 onLater()
-            }) { Text("Letöltés") }
+            }) { Text(tr("Letöltés", "Download")) }
         },
         dismissButton = {
-            TextButton(onClick = onSkip) { Text("Kihagyom") }
-            TextButton(onClick = onLater) { Text("Később") }
+            TextButton(onClick = onSkip) { Text(tr("Kihagyom", "Skip this version")) }
+            TextButton(onClick = onLater) { Text(tr("Később", "Later")) }
         },
     )
 }

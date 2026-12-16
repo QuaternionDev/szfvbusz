@@ -65,6 +65,8 @@ import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.RealtimeDot
 import hu.szfvbus.util.UserFacingException
+import hu.szfvbus.util.Lang
+import hu.szfvbus.util.tr
 import hu.szfvbus.util.userMessage
 import hu.szfvbus.ui.map.LegChips
 import hu.szfvbus.ui.theme.LocalTransitColors
@@ -93,9 +95,12 @@ sealed interface Endpoint {
 enum class TimeMode { NOW, DEPART, ARRIVE }
 
 /** Mire optimalizál a tervező. */
-enum class RoutePreference(val label: String) {
-    LEAST_WALK("Legkevesebb séta"),
-    FASTEST("Leggyorsabb"),
+enum class RoutePreference(private val hu: String, private val en: String) {
+    LEAST_WALK("Legkevesebb séta", "Least walking"),
+    FASTEST("Leggyorsabb", "Fastest"),
+    ;
+
+    val label: String get() = tr(hu, en)
 }
 
 data class PlannerState(
@@ -197,12 +202,14 @@ class PlannerViewModel(container: AppContainer) : ViewModel() {
         is Endpoint.Fixed -> endpoint.place
         Endpoint.MyLocation -> {
             val p: GeoPoint? = location.lastKnown() ?: withTimeoutOrNull(12_000) { location.updates().first() }
-            p?.let { Place("Saját helyzet", it.lat, it.lon) }
+            p?.let { Place(tr("Saját helyzet", "My location"), it.lat, it.lon) }
         }
     }
 }
 
-private val dateTimeFormat = DateTimeFormatter.ofPattern("MMM d. HH:mm", Locale.forLanguageTag("hu"))
+private val dateTimeFormatHu = DateTimeFormatter.ofPattern("MMM d. HH:mm", Locale.forLanguageTag("hu"))
+private val dateTimeFormatEn = DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.UK)
+private val dateTimeFormat get() = if (Lang.english) dateTimeFormatEn else dateTimeFormatHu
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -218,7 +225,7 @@ fun PlannerScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        topBar = { TopAppBar(title = { Text("Útvonaltervezés") }) },
+        topBar = { TopAppBar(title = { Text(tr("Útvonaltervezés", "Route planning")) }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item {
@@ -228,12 +235,12 @@ fun PlannerScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            EndpointField(Icons.Default.TripOrigin, Color(0xFF2E7D32), "Honnan?", state.from, onPickFrom)
+                            EndpointField(Icons.Default.TripOrigin, Color(0xFF2E7D32), tr("Honnan?", "From?"), state.from, onPickFrom)
                             HorizontalDivider(Modifier.padding(start = 52.dp))
-                            EndpointField(Icons.Default.Place, Color(0xFFC62828), "Hová?", state.to, onPickTo)
+                            EndpointField(Icons.Default.Place, Color(0xFFC62828), tr("Hová?", "To?"), state.to, onPickTo)
                         }
                         IconButton(onClick = vm::swap) {
-                            Icon(Icons.Default.SwapVert, contentDescription = "Csere")
+                            Icon(Icons.Default.SwapVert, contentDescription = tr("Csere", "Swap"))
                         }
                     }
                 }
@@ -247,17 +254,17 @@ fun PlannerScreen(
                     FilterChip(
                         selected = state.timeMode == TimeMode.NOW,
                         onClick = { vm.setTimeMode(TimeMode.NOW) },
-                        label = { Text("Most") },
+                        label = { Text(tr("Most", "Now")) },
                     )
                     FilterChip(
                         selected = state.timeMode == TimeMode.DEPART,
                         onClick = { vm.setTimeMode(TimeMode.DEPART) },
-                        label = { Text("Indulás") },
+                        label = { Text(tr("Indulás", "Depart")) },
                     )
                     FilterChip(
                         selected = state.timeMode == TimeMode.ARRIVE,
                         onClick = { vm.setTimeMode(TimeMode.ARRIVE) },
-                        label = { Text("Érkezés") },
+                        label = { Text(tr("Érkezés", "Arrive")) },
                     )
                 }
                 if (state.timeMode != TimeMode.NOW) {
@@ -298,18 +305,21 @@ fun PlannerScreen(
                     onClick = vm::plan,
                     enabled = state.from != null && state.to != null,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                ) { Text("Tervezés") }
+                ) { Text(tr("Tervezés", "Plan")) }
             }
             when (val r = state.results) {
                 null -> item {
                     EmptyBox(
-                        "Add meg, honnan hová utaznál. Tipp: a térképen hosszan nyomva is kijelölhetsz egy pontot.",
+                        tr(
+                            "Add meg, honnan hová utaznál. Tipp: a térképen hosszan nyomva is kijelölhetsz egy pontot.",
+                            "Enter where you are travelling from and to. Tip: you can also pick a point by long-pressing the map.",
+                        ),
                     )
                 }
                 Load.Loading -> item { LoadingBox() }
                 is Load.Error -> item { ErrorBox(r.message, vm::plan) }
                 is Load.Success -> {
-                    if (r.data.isEmpty()) item { EmptyBox("Nem található útvonal ebben az időpontban.") }
+                    if (r.data.isEmpty()) item { EmptyBox(tr("Nem található útvonal ebben az időpontban.", "No route found for this time.")) }
                     items(r.data) { itinerary -> ItineraryCard(itinerary, onClick = { onItinerary(itinerary) }) }
                 }
             }
@@ -329,9 +339,9 @@ fun PlannerScreen(
                         vm.setDateTime(LocalDateTime.of(date, state.dateTime.toLocalTime()))
                     }
                     showDate = false
-                }) { Text("Kiválasztás") }
+                }) { Text(tr("Kiválasztás", "Select")) }
             },
-            dismissButton = { TextButton(onClick = { showDate = false }) { Text("Mégse") } },
+            dismissButton = { TextButton(onClick = { showDate = false }) { Text(tr("Mégse", "Cancel")) } },
         ) { DatePicker(state = pickerState) }
     }
     if (showTime) {
@@ -345,13 +355,13 @@ fun PlannerScreen(
                 Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     TimePicker(state = timeState)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { showTime = false }) { Text("Mégse") }
+                        TextButton(onClick = { showTime = false }) { Text(tr("Mégse", "Cancel")) }
                         TextButton(onClick = {
                             vm.setDateTime(
                                 LocalDateTime.of(state.dateTime.toLocalDate(), LocalTime.of(timeState.hour, timeState.minute)),
                             )
                             showTime = false
-                        }) { Text("Kiválasztás") }
+                        }) { Text(tr("Kiválasztás", "Select")) }
                     }
                 }
             }
@@ -375,7 +385,7 @@ private fun EndpointField(icon: ImageVector, tint: Color, hint: String, endpoint
         Text(
             when (endpoint) {
                 null -> hint
-                Endpoint.MyLocation -> "Saját helyzet"
+                Endpoint.MyLocation -> tr("Saját helyzet", "My location")
                 is Endpoint.Fixed -> endpoint.place.name
             },
             color = if (endpoint == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
@@ -413,11 +423,11 @@ private fun ItineraryCard(itinerary: Itinerary, onClick: () -> Unit) {
                     }
                     Text(
                         buildString {
-                            append("${firstTransit.line} indul ${TimeUtil.clock(firstTransit.start)}-kor")
+                            append(tr("${firstTransit.line} indul ${TimeUtil.clock(firstTransit.start)}-kor", "${firstTransit.line} departs at ${TimeUtil.clock(firstTransit.start)}"))
                             val minutes = TimeUtil.minutesUntil(firstTransit.start, now)
                             when {
-                                minutes <= 0 -> append(" (most)")
-                                minutes < 60 -> append(" ($minutes perc múlva)")
+                                minutes <= 0 -> append(tr(" (most)", " (now)"))
+                                minutes < 60 -> append(tr(" ($minutes perc múlva)", " (in $minutes min)"))
                             }
                             append(", ${firstTransit.from.nameWithPlatform}")
                         },
@@ -429,7 +439,7 @@ private fun ItineraryCard(itinerary: Itinerary, onClick: () -> Unit) {
                 }
             }
             Text(
-                "${itinerary.walkDistanceM.roundToInt()} m gyaloglás",
+                "${itinerary.walkDistanceM.roundToInt()} m " + tr("gyaloglás", "walking"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -437,5 +447,8 @@ private fun ItineraryCard(itinerary: Itinerary, onClick: () -> Unit) {
     }
 }
 
-private const val LOCATION_UNKNOWN =
-    "Nem sikerült meghatározni a helyzetedet. Kapcsold be a helymeghatározást, vagy válassz kiindulópontot a keresőben."
+private val LOCATION_UNKNOWN: String
+    get() = tr(
+        "Nem sikerült meghatározni a helyzetedet. Kapcsold be a helymeghatározást, vagy válassz kiindulópontot a keresőben.",
+        "Could not determine your location. Turn on location, or choose a starting point in the search.",
+    )

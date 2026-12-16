@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hu.szfvbus.data.HolidayNotice
+import hu.szfvbus.util.tr
 
 /**
  * Sáv a keresősáv alatt az ünnepnapokon és az előttük lévő napon: az ünnepi menetrendre figyelmeztet.
@@ -49,7 +50,7 @@ fun HolidayBanner(notice: HolidayNotice, onClose: () -> Unit, modifier: Modifier
                 Text(notice.text, style = MaterialTheme.typography.bodySmall)
             }
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Bezárás")
+                Icon(Icons.Default.Close, contentDescription = tr("Bezárás", "Close"))
             }
         }
     }

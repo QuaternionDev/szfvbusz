@@ -89,6 +89,8 @@ import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.SectionHeader
 import hu.szfvbus.ui.common.lineColorOf
 import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.util.enPlural
+import hu.szfvbus.util.tr
 import hu.szfvbus.watch.TripWatchScheduler
 
 /**
@@ -154,14 +156,14 @@ fun CustomNotificationsScreen(draft: WatchDraft?, onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (editor == null) "Egyéni értesítések" else "Járatfigyelés")
+                        Text(if (editor == null) tr("Egyéni értesítések", "Custom notifications") else tr("Járatfigyelés", "Trip watch"))
                         Spacer(Modifier.width(8.dp))
                         BetaBadge()
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = { if (editor != null) vm.back() else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Vissza")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Vissza", "Back"))
                     }
                 },
             )
@@ -171,7 +173,7 @@ fun CustomNotificationsScreen(draft: WatchDraft?, onBack: () -> Unit) {
                 ExtendedFloatingActionButton(
                     onClick = vm::startNew,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Új figyelés") },
+                    text = { Text(tr("Új figyelés", "New watch")) },
                 )
             }
         },
@@ -218,14 +220,21 @@ private fun WatchList(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
         item {
             Text(
-                "Válassz ki egy járatot, és szólunk, amikor elindul. Utána értesítésben látod, hány megálló és " +
-                    "mennyi idő van még hátra, amíg a megállódhoz ér.",
+                tr(
+                    "Válassz ki egy járatot, és szólunk, amikor elindul. Utána értesítésben látod, hány megálló és " +
+                        "mennyi idő van még hátra, amíg a megállódhoz ér.",
+                    "Choose a trip and we will let you know when it departs. After that, a notification shows how " +
+                        "many stops and how much time are left until it reaches your stop.",
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             Text(
-                "A FUNKCIÓ BETA állapotban van, ezért előfordulhatnak hibák, ne bízz 100%-ig a funkcióban. Ha valami nem működik, kérjük jelezd nekünk.",
+                tr(
+                    "A FUNKCIÓ BETA állapotban van, ezért előfordulhatnak hibák, ne bízz 100%-ig a funkcióban. Ha valami nem működik, kérjük jelezd nekünk.",
+                    "THIS FEATURE IS IN BETA, so there may be bugs; do not rely on it 100%. If something does not work, please let us know.",
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -235,8 +244,8 @@ private fun WatchList(
             item {
                 WarningCard(
                     icon = { Icon(Icons.Default.NotificationsOff, contentDescription = null) },
-                    text = "Az értesítések ki vannak kapcsolva, így nem tudunk értesítést küldeni.",
-                    action = "Bekapcsolás",
+                    text = tr("Az értesítések ki vannak kapcsolva, így nem tudunk értesítést küldeni.", "Notifications are turned off, so we cannot send you any."),
+                    action = tr("Bekapcsolás", "Turn on"),
                     onAction = onRequestNotifications,
                 )
             }
@@ -245,18 +254,25 @@ private fun WatchList(
             item {
                 WarningCard(
                     icon = { Icon(Icons.Default.AlarmOn, contentDescription = null) },
-                    text = "A folyamatos frissítéshez kell a „Riasztások és emlékeztetők” engedély. Enélkül csak pár percenként frissül.",
-                    action = "Engedélyezés",
+                    text = tr(
+                        "A folyamatos frissítéshez kell a „Riasztások és emlékeztetők” engedély. Enélkül csak pár percenként frissül.",
+                        "Continuous updates need the “Alarms & reminders” permission. Without it, updates come only every few minutes.",
+                    ),
+                    action = tr("Engedélyezés", "Allow"),
                     onAction = onRequestExact,
                 )
             }
         }
-        item { SectionHeader("Figyelt járatok") }
+        item { SectionHeader(tr("Figyelt járatok", "Watched trips")) }
         if (watches.isEmpty()) {
             item {
                 EmptyBox(
-                    "Még nem figyelsz egy járatot sem. Egy busz paneljén a harang gombbal, vagy lent az Új figyelés " +
-                        "gombbal adhatsz hozzá.",
+                    tr(
+                        "Még nem figyelsz egy járatot sem. Egy busz paneljén a harang gombbal, vagy lent az Új figyelés " +
+                            "gombbal adhatsz hozzá.",
+                        "You are not watching any trips yet. Add one with the bell button on a bus panel, or with the " +
+                            "New watch button below.",
+                    ),
                 )
             }
         }
@@ -292,14 +308,14 @@ private fun WatchCard(watch: TripWatch, onClick: () -> Unit, onDelete: () -> Uni
                 val schedule = watch.serviceDate?.let { TimeUtil.dayText(it) }
                     ?: TimeUtil.daysText(watch.days).replaceFirstChar { it.uppercase() }
                 Text(
-                    if (watch.precise) schedule else "$schedule · takarékos",
+                    if (watch.precise) schedule else "$schedule · " + tr("takarékos", "battery saver"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Switch(checked = watch.enabled, onCheckedChange = onEnabled)
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Törlés", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Default.Delete, contentDescription = tr("Törlés", "Delete"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -334,19 +350,19 @@ private fun WatchEditor(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         when (state.step) {
             EditorStep.LINE -> {
-                stepHeader(1, "Melyik vonal?")
+                stepHeader(1, tr("Melyik vonal?", "Which line?"))
                 loadItems(lines, vm::loadLines) { list -> item { LinePicker(list.map { it.shortName to it }, vm::pickLine) } }
             }
             EditorStep.DIRECTION -> {
-                stepHeader(2, "Melyik irányba?")
+                stepHeader(2, tr("Melyik irányba?", "Which direction?"))
                 loadItems(route, { state.line?.let { vm.loadRoute(it.id) } }) { details ->
                     itemsIndexed(details.mainPatterns) { index, pattern ->
-                        ChoiceRow("→ ${pattern.headsign}", "${pattern.stops.size} megálló") { vm.pickDirection(index) }
+                        ChoiceRow("→ ${pattern.headsign}", tr("${pattern.stops.size} megálló", enPlural(pattern.stops.size, "1 stop", "${pattern.stops.size} stops"))) { vm.pickDirection(index) }
                     }
                 }
             }
             EditorStep.STOP -> {
-                stepHeader(3, "Hol szállsz fel?")
+                stepHeader(3, tr("Hol szállsz fel?", "Where do you board?"))
                 loadItems(route, { state.line?.let { vm.loadRoute(it.id) } }) { details ->
                     val pattern = details.mainPatterns.getOrNull(state.patternIndex) ?: details.mainPatterns.firstOrNull()
                     items(pattern?.stops?.dropLast(1).orEmpty()) { stop ->
@@ -355,11 +371,11 @@ private fun WatchEditor(
                 }
             }
             EditorStep.TIME -> {
-                stepHeader(4, "Hánykor?")
+                stepHeader(4, tr("Hánykor?", "What time?"))
                 item { DatePicker(state.date, vm::pickDate) }
                 loadItems(times, vm::loadTimes) { options ->
                     if (options.isEmpty()) {
-                        item { EmptyBox("Ezen a napon innen nem indul ez a busz.") }
+                        item { EmptyBox(tr("Ezen a napon innen nem indul ez a busz.", "This bus does not depart from here on this day.")) }
                     } else {
                         item { TimePicker(options, state.date, vm::pickTime) }
                     }
@@ -432,9 +448,9 @@ private fun DatePicker(selected: java.time.LocalDate, onPick: (java.time.LocalDa
         (0L..6L).forEach { offset ->
             val date = today.plusDays(offset)
             val label = when (offset) {
-                0L -> "Ma"
-                1L -> "Holnap"
-                else -> "${TimeUtil.WEEKDAY_SHORT[date.dayOfWeek.value - 1]} ${date.dayOfMonth}."
+                0L -> tr("Ma", "Today")
+                1L -> tr("Holnap", "Tomorrow")
+                else -> "${TimeUtil.WEEKDAY_SHORT[date.dayOfWeek.value - 1]} ${date.dayOfMonth}" + tr(".", "")
             }
             FilterChip(selected = date == selected, onClick = { onPick(date) }, label = { Text(label) })
         }
@@ -449,7 +465,7 @@ private fun TimePicker(options: List<TimeOption>, date: java.time.LocalDate, onP
     val headsigns = options.map { it.headsign }.distinct()
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
-            "Rendszeres figyeléshez a már elment indulások is jók.",
+            tr("Rendszeres figyeléshez a már elment indulások is jók.", "For a regular watch, departures that have already left are fine too."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -503,21 +519,25 @@ private fun OptionsForm(
                     )
                 }
                 StopSelector(draft, vm::pickDraftStop)
-                TextButton(onClick = vm::chooseAnother, contentPadding = PaddingValues(0.dp)) { Text("Másik járat") }
+                TextButton(onClick = vm::chooseAnother, contentPadding = PaddingValues(0.dp)) { Text(tr("Másik járat", "Another trip")) }
             }
         }
 
-        Text("Mikor?", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Mikor?", "When?"), style = MaterialTheme.typography.titleMedium)
         OptionCard(
             selected = !state.repeating,
-            title = "Csak egyszer",
+            title = tr("Csak egyszer", "Just once"),
             text = "${TimeUtil.dayText(draft.serviceDate)}, ${timeText(draft.stop.timeSec)}",
             onClick = { vm.setRepeating(false) },
         )
         OptionCard(
             selected = state.repeating,
-            title = "Rendszeresen",
-            text = if (state.repeating) "Ezeken a napokon, ${timeText(draft.stop.timeSec)}:" else "A kiválasztott napokon, ${timeText(draft.stop.timeSec)}",
+            title = tr("Rendszeresen", "Regularly"),
+            text = if (state.repeating) {
+                tr("Ezeken a napokon, ", "On these days, ") + "${timeText(draft.stop.timeSec)}:"
+            } else {
+                tr("A kiválasztott napokon, ", "On the selected days, ") + timeText(draft.stop.timeSec)
+            },
             onClick = { vm.setRepeating(true) },
         ) {
             if (state.repeating) {
@@ -529,32 +549,45 @@ private fun OptionsForm(
             }
         }
 
-        Text("Frissítés", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Frissítés", "Updates"), style = MaterialTheme.typography.titleMedium)
         OptionCard(
             selected = state.precise,
-            title = "Folyamatos",
-            text = "Félpercenként frissül, lezárt telefonnál is. Közben egy csendes értesítés jelzi, hogy figyelünk.",
+            title = tr("Folyamatos", "Continuous"),
+            text = tr(
+                "Félpercenként frissül, lezárt telefonnál is. Közben egy csendes értesítés jelzi, hogy figyelünk.",
+                "Updates every half minute, even with the phone locked. A silent notification shows that we are watching.",
+            ),
             onClick = { vm.setPrecise(true) },
         ) {
             if (state.precise && !canExact) {
                 Text(
-                    "Ehhez kell a „Riasztások és emlékeztetők” engedély, addig takarékosan frissül.",
+                    tr(
+                        "Ehhez kell a „Riasztások és emlékeztetők” engedély, addig takarékosan frissül.",
+                        "This needs the “Alarms & reminders” permission; until then it updates in battery saver mode.",
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
-                OutlinedButton(onClick = onRequestExact) { Text("Engedélyezés") }
+                OutlinedButton(onClick = onRequestExact) { Text(tr("Engedélyezés", "Allow")) }
             }
         }
         OptionCard(
             selected = !state.precise,
-            title = "Takarékos",
-            text = "Kíméli az akkumulátort: csak pár percenként frissül, lezárt telefonnál késhet is.",
+            title = tr("Takarékos", "Battery saver"),
+            text = tr(
+                "Kíméli az akkumulátort: csak pár percenként frissül, lezárt telefonnál késhet is.",
+                "Easy on the battery: updates only every few minutes, and may lag when the phone is locked.",
+            ),
             onClick = { vm.setPrecise(false) },
         )
 
         Text(
-            "Szólunk, amikor a busz elindul (élő adat alapján, vagy ha az nincs, menetrend szerint), utána az " +
-                "értesítés mutatja, hány megálló és mennyi idő van hátra.",
+            tr(
+                "Szólunk, amikor a busz elindul (élő adat alapján, vagy ha az nincs, menetrend szerint), utána az " +
+                    "értesítés mutatja, hány megálló és mennyi idő van hátra.",
+                "We let you know when the bus departs (based on live data, or the timetable if there is none); after " +
+                    "that, the notification shows how many stops and how much time are left.",
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -564,7 +597,7 @@ private fun OptionsForm(
         Button(onClick = onSave, enabled = problem == null, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Figyelés mentése")
+            Text(tr("Figyelés mentése", "Save watch"))
         }
     }
 }
@@ -584,14 +617,14 @@ private fun StopSelector(draft: WatchDraft, onPick: (Int) -> Unit) {
         ) {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Itt szállsz fel", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Itt szállsz fel", "You board here"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         "${stop.name} · ${timeText(stop.timeSec)}",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                if (draft.stops.size > 1) Icon(Icons.Default.ExpandMore, contentDescription = "Másik megálló")
+                if (draft.stops.size > 1) Icon(Icons.Default.ExpandMore, contentDescription = tr("Másik megálló", "Another stop"))
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

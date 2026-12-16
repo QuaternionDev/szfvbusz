@@ -46,6 +46,7 @@ import hu.szfvbus.ui.common.Load
 import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.SectionHeader
 import hu.szfvbus.util.searchKey
+import hu.szfvbus.util.tr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,10 +66,10 @@ fun LinesScreen(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
-                title = { Text("Járatok") },
+                title = { Text(tr("Járatok", "Lines")) },
                 actions = {
                     IconButton(onClick = onAlerts) {
-                        Icon(Icons.Default.NotificationsActive, contentDescription = "Forgalmi hírek")
+                        Icon(Icons.Default.NotificationsActive, contentDescription = tr("Forgalmi hírek", "Service news"))
                     }
                 },
             )
@@ -92,7 +93,7 @@ fun LinesScreen(
                             value = filter,
                             onValueChange = { filter = it },
                             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                            placeholder = { Text("Szűrés vonalszámra vagy útvonalra") },
+                            placeholder = { Text(tr("Szűrés vonalszámra vagy útvonalra", "Filter by line number or route")) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         )
@@ -103,7 +104,7 @@ fun LinesScreen(
                         }
                     }
                     if (favorites.isNotEmpty()) {
-                        item { SectionHeader("Kedvencek") }
+                        item { SectionHeader(tr("Kedvencek", "Favourites")) }
                         items(favorites, key = { "f-" + it.id }) { line ->
                             LineRow(
                                 line,
@@ -113,7 +114,7 @@ fun LinesScreen(
                                 onClick = { onLine(line) },
                             )
                         }
-                        item { SectionHeader("Összes vonal") }
+                        item { SectionHeader(tr("Összes vonal", "All lines")) }
                     }
                     items(lines, key = { it.id }) { line ->
                         LineRow(
@@ -150,7 +151,7 @@ private fun LineRow(line: Line, running: Int, favorite: Boolean, changed: Boolea
         if (favorite) {
             Icon(
                 Icons.Default.Star,
-                contentDescription = "Kedvenc",
+                contentDescription = tr("Kedvenc", "Favourite"),
                 tint = Color(0xFFFFB300),
                 modifier = Modifier.padding(start = 8.dp),
             )

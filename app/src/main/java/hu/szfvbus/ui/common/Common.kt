@@ -67,6 +67,7 @@ import hu.szfvbus.data.model.earlyLoginSuspected
 import hu.szfvbus.ui.theme.LocalTransitColors
 import hu.szfvbus.util.TimeUtil
 import hu.szfvbus.util.platformText
+import hu.szfvbus.util.tr
 import kotlinx.coroutines.delay
 
 /** Egy aszinkron betöltés eredménye, ahogy egy képernyő mutatja. */
@@ -214,7 +215,7 @@ fun BoardButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Felszállok", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(tr("Felszállok", "Board"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -265,7 +266,11 @@ fun DirectionHeader(
             // Kisebb, mint egy IconButton, hogy a fejléc ne legyen tőle magasabb.
             Icon(
                 if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                contentDescription = if (isFavorite) "Irány eltávolítása a kedvencek közül" else "Irány hozzáadása a kedvencekhez",
+                contentDescription = if (isFavorite) {
+                    tr("Irány eltávolítása a kedvencek közül", "Remove direction from favourites")
+                } else {
+                    tr("Irány hozzáadása a kedvencekhez", "Add direction to favourites")
+                },
                 tint = if (isFavorite) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .clip(CircleShape)
@@ -327,7 +332,7 @@ fun LiveBadge(count: Int, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.width(6.dp))
         Text(
-            "ÉLŐ",
+            tr("ÉLŐ", "LIVE"),
             color = color,
             fontWeight = FontWeight.Bold,
             fontSize = 11.sp,
@@ -355,7 +360,7 @@ fun BetaBadge(
     content: Color = MaterialTheme.colorScheme.onTertiaryContainer,
 ) {
     Text(
-        "BÉTA",
+        tr("BÉTA", "BETA"),
         color = content,
         fontWeight = FontWeight.Bold,
         fontSize = 10.sp,
@@ -368,7 +373,7 @@ fun BetaBadge(
     )
 }
 
-const val PAY_AND_GO_DESCRIPTION = "Bankkártyával is fizethetsz (Pay&Go)"
+val PAY_AND_GO_DESCRIPTION: String get() = tr("Bankkártyával is fizethetsz (Pay&Go)", "You can also pay by bank card (Pay&Go)")
 
 /** Kis bankkártya ikon az indulási sorokban: a buszon biztosan lehet bankkártyával jegyet venni. */
 @Composable
@@ -412,7 +417,7 @@ fun DepartureTime(departure: Departure, now: Long, modifier: Modifier = Modifier
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.Warning,
-                    contentDescription = "Lehet, hogy hibás az élő adat",
+                    contentDescription = tr("Lehet, hogy hibás az élő adat", "The live data may be wrong"),
                     tint = accent,
                     modifier = Modifier.size(16.dp),
                 )
@@ -424,7 +429,7 @@ fun DepartureTime(departure: Departure, now: Long, modifier: Modifier = Modifier
                 )
             }
             Text(
-                "élő: ${TimeUtil.clock(departure.expected)}?",
+                tr("élő", "live") + ": ${TimeUtil.clock(departure.expected)}?",
                 style = MaterialTheme.typography.bodySmall,
                 color = accent,
             )
@@ -485,7 +490,7 @@ fun ErrorBox(message: String, onRetry: (() -> Unit)?, modifier: Modifier = Modif
     ) {
         Icon(Icons.Default.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
         Text(message, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (onRetry != null) TextButton(onClick = onRetry) { Text("Újrapróbálás") }
+        if (onRetry != null) TextButton(onClick = onRetry) { Text(tr("Újrapróbálás", "Retry")) }
     }
 }
 

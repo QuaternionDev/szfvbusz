@@ -62,6 +62,8 @@ import hu.szfvbus.ui.common.PayAndGoChip
 import hu.szfvbus.ui.common.ErrorBox
 import hu.szfvbus.ui.common.lineColorOf
 import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.util.enPlural
+import hu.szfvbus.util.tr
 import kotlin.math.roundToInt
 
 /** Minden, amire az utazási nézeteknek szüksége van, a járatból, az élő buszból és az órából számolva. */
@@ -84,7 +86,7 @@ fun RideBanner(info: RideInfo, now: Long, modifier: Modifier = Modifier) {
     val status = info.status
     val board = trip.stops[info.boardIndex]
     val target = trip.stops[status.targetIndex]
-    val targetLabel = if (info.alightIndex != null) "Leszállás" else "Végállomás"
+    val targetLabel = if (info.alightIndex != null) tr("Leszállás", "Get off") else tr("Végállomás", "Terminus")
     val next = status.nextIndex?.let { trip.stops.getOrNull(it) }
 
     val icon: ImageVector
@@ -96,36 +98,36 @@ fun RideBanner(info: RideInfo, now: Long, modifier: Modifier = Modifier) {
         RidePhase.WAITING -> {
             icon = Icons.Default.DirectionsBus
             caption = "${trip.line} → ${trip.headsign}"
-            title = "Felszállás: ${board.name}"
+            title = tr("Felszállás: ", "Board: ") + board.name
             eta = board.expectedDeparture
             val delay = trip.currentDelay(now)
             footer = buildString {
                 board.platformLabel?.let { append("$it · ") }
-                append(if (delay != null) TimeUtil.delayText(delay) else "menetrend szerint")
-                if (info.vehicle == null) append(" · a busz nem látszik élőben")
-                if (trip.earlyLoginSuspected) append("\n⚠ Gyanúsan korai élő adat: a busz valószínűleg még el sem indult")
-                if (info.alightIndex != null) append("\nLeszállás: ${target.name} · ${TimeUtil.clock(target.expectedArrival)}")
+                append(if (delay != null) TimeUtil.delayText(delay) else tr("menetrend szerint", "scheduled"))
+                if (info.vehicle == null) append(tr(" · a busz nem látszik élőben", " · the bus is not visible live"))
+                if (trip.earlyLoginSuspected) append(tr("\n⚠ Gyanúsan korai élő adat: a busz valószínűleg még el sem indult", "\n⚠ Suspiciously early live data: the bus has probably not even started"))
+                if (info.alightIndex != null) append(tr("\nLeszállás: ", "\nGet off: ") + "${target.name} · ${TimeUtil.clock(target.expectedArrival)}")
             }
         }
         RidePhase.RIDING -> {
             icon = Icons.Default.Navigation
-            caption = "Következő megálló"
+            caption = tr("Következő megálló", "Next stop")
             title = next?.name.orEmpty()
             eta = next?.expectedArrival
             footer = "$targetLabel: ${target.name} · ${TimeUtil.clock(target.expectedArrival)} · " +
-                "még ${status.stopsLeft} megálló"
+                tr("még ${status.stopsLeft} megálló", enPlural(status.stopsLeft, "1 more stop", "${status.stopsLeft} more stops"))
         }
         RidePhase.ALIGHT_NEXT -> {
             icon = Icons.Default.NotificationsActive
-            caption = if (info.alightIndex != null) "A következő megállónál szállj le!" else "Következő: végállomás"
+            caption = if (info.alightIndex != null) tr("A következő megállónál szállj le!", "Get off at the next stop!") else tr("Következő: végállomás", "Next: terminus")
             title = target.name
             eta = target.expectedArrival
         }
         RidePhase.ARRIVED -> {
             icon = Icons.Default.CheckCircle
-            caption = "Megérkeztél"
+            caption = tr("Megérkeztél", "You have arrived")
             title = target.name
-            footer = "Ha leszálltál, nyomd meg a Leszállok gombot."
+            footer = tr("Ha leszálltál, nyomd meg a Leszállok gombot.", "Once you are off, tap the Get off button.")
         }
     }
     val background by animateColorAsState(
@@ -257,11 +259,11 @@ fun RidePanel(
                     val details = info?.trip ?: (trip as? Load.Success)?.data
                     val vehicle = info?.vehicle
                     PanelHeader(
-                        title = details?.headsign?.let { "→ $it" } ?: "Utazás",
+                        title = details?.headsign?.let { "→ $it" } ?: tr("Utazás", "Ride"),
                         subtitle = buildList {
                             if (vehicle != null && vehicle.label.isNotEmpty()) add(vehicle.label)
                             val delay = details?.currentDelay(now)
-                            if (delay != null) add(TimeUtil.delayText(delay)) else if (details != null) add("menetrend szerint")
+                            if (delay != null) add(TimeUtil.delayText(delay)) else if (details != null) add(tr("menetrend szerint", "scheduled"))
                             val kmh = vehicle?.speedMps?.let { (it * 3.6).roundToInt() }
                             if (kmh != null && kmh > 0) add("$kmh km/h")
                         }.joinToString(" · ").ifEmpty { null },
@@ -270,9 +272,9 @@ fun RidePanel(
                     )
                     Text(
                         if (info?.alightIndex == null) {
-                            "Koppints arra a megállóra, ahol leszállsz: szólunk, mielőtt odaérsz."
+                            tr("Koppints arra a megállóra, ahol leszállsz: szólunk, mielőtt odaérsz.", "Tap the stop where you get off: we will alert you before you get there.")
                         } else {
-                            "A kijelölt megállóra újra koppintva visszaállíthatod a végállomásra."
+                            tr("A kijelölt megállóra újra koppintva visszaállíthatod a végállomásra.", "Tap the selected stop again to reset it to the terminus.")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -315,9 +317,9 @@ fun RidePanel(
                                 last = last,
                                 onClick = { if (index > info.boardIndex) onAlightStop(stop.stopId) },
                                 tag = when (index) {
-                                    info.boardIndex -> { { StopTag("Felszállás", Color(MapViewModel.START_COLOR)) } }
+                                    info.boardIndex -> { { StopTag(tr("Felszállás", "Board"), Color(MapViewModel.START_COLOR)) } }
                                     info.status.targetIndex -> {
-                                        { StopTag(if (info.alightIndex != null) "Leszállás" else "Végállomás", Color(MapViewModel.END_COLOR)) }
+                                        { StopTag(if (info.alightIndex != null) tr("Leszállás", "Get off") else tr("Végállomás", "Terminus"), Color(MapViewModel.END_COLOR)) }
                                     }
                                     else -> null
                                 },
@@ -352,7 +354,7 @@ private fun RideBar(
             if (canFollow) {
                 RoundAction(
                     icon = if (follow) Icons.Default.GpsFixed else Icons.Default.GpsNotFixed,
-                    label = "Követés",
+                    label = tr("Követés", "Follow"),
                     container = if (follow) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
                     content = if (follow) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     onClick = onFollow,
@@ -369,7 +371,7 @@ private fun RideBar(
             verticalArrangement = Arrangement.Center,
         ) {
             if (info == null) {
-                Text("Betöltés…", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Betöltés…", "Loading…"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 val status = info.status
                 val arrival = info.trip.stops[status.targetIndex].expectedArrival
@@ -381,11 +383,11 @@ private fun RideBar(
                 )
                 Text(
                     if (status.phase == RidePhase.ARRIVED) {
-                        "Megérkeztél"
+                        tr("Megérkeztél", "You have arrived")
                     } else {
                         val left = arrival - now
-                        val time = if (left > 0) TimeUtil.durationText(left) else "most"
-                        "$time · ${status.stopsLeft} megálló"
+                        val time = if (left > 0) TimeUtil.durationText(left) else tr("most", "now")
+                        "$time · " + tr("${status.stopsLeft} megálló", enPlural(status.stopsLeft, "1 stop", "${status.stopsLeft} stops"))
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -397,7 +399,7 @@ private fun RideBar(
         Box(Modifier.width(RIDE_BUTTON_SLOT), contentAlignment = Alignment.Center) {
             RoundAction(
                 icon = Icons.AutoMirrored.Filled.Logout,
-                label = "Leszállok",
+                label = tr("Leszállok", "Get off"),
                 container = MaterialTheme.colorScheme.error,
                 content = MaterialTheme.colorScheme.onError,
                 onClick = onEnd,

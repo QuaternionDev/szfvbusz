@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TripOrigin
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
@@ -134,6 +135,9 @@ import hu.szfvbus.ui.notice.PassRideButton
 import hu.szfvbus.ui.notice.TravelPassDialog
 import hu.szfvbus.ui.notice.UNOFFICIAL_TITLE
 import hu.szfvbus.util.DevClock
+import hu.szfvbus.util.AppLanguage
+import hu.szfvbus.util.Lang
+import hu.szfvbus.util.tr
 import kotlinx.coroutines.launch
 import hu.szfvbus.util.TimeUtil
 import hu.szfvbus.ui.watch.WatchDraft
@@ -236,6 +240,7 @@ fun MapScreen(
     var longPressPoint by remember { mutableStateOf<GeoPoint?>(null) }
     var showAbout by remember { mutableStateOf(false) }
     var showTheme by remember { mutableStateOf(false) }
+    var showLanguage by remember { mutableStateOf(false) }
     var showPass by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
@@ -403,6 +408,7 @@ fun MapScreen(
                         onToggleUsageStats = { vm.setUsageStats(!prefs.usageStats) },
                         onAlerts = onOpenAlerts,
                         onTheme = { showTheme = true },
+                        onLanguage = { showLanguage = true },
                         onPass = { showPass = true },
                         onWatches = { onOpenWatches(null) },
                         onDev = onOpenDev,
@@ -444,7 +450,7 @@ fun MapScreen(
                             containerColor = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.size(48.dp),
                         ) {
-                            Icon(Icons.Default.MyLocation, contentDescription = "Saját helyzet")
+                            Icon(Icons.Default.MyLocation, contentDescription = tr("Saját helyzet", "My location"))
                         }
                     }
                 }
@@ -455,19 +461,19 @@ fun MapScreen(
     longPressPoint?.let { point ->
         AlertDialog(
             onDismissRequest = { longPressPoint = null },
-            title = { Text("Útvonaltervezés") },
-            text = { Text("Mi legyen a kijelölt pont?") },
+            title = { Text(tr("Útvonaltervezés", "Route planning")) },
+            text = { Text(tr("Mi legyen a kijelölt pont?", "What should the selected point be?")) },
             confirmButton = {
                 TextButton(onClick = {
                     longPressPoint = null
-                    onPlanTo(Place("Kijelölt pont", point.lat, point.lon))
-                }) { Text("Útvonal ide") }
+                    onPlanTo(Place(tr("Kijelölt pont", "Selected point"), point.lat, point.lon))
+                }) { Text(tr("Útvonal ide", "Route here")) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     longPressPoint = null
-                    onPlanFrom(Place("Kijelölt pont", point.lat, point.lon))
-                }) { Text("Útvonal innen") }
+                    onPlanFrom(Place(tr("Kijelölt pont", "Selected point"), point.lat, point.lon))
+                }) { Text(tr("Útvonal innen", "Route from here")) }
             },
             icon = { Icon(Icons.Default.TripOrigin, contentDescription = null) },
         )
@@ -491,7 +497,7 @@ fun MapScreen(
     if (showTheme) {
         AlertDialog(
             onDismissRequest = { showTheme = false },
-            title = { Text("Téma") },
+            title = { Text(tr("Téma", "Theme")) },
             icon = { Icon(Icons.Default.Palette, contentDescription = null) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -512,7 +518,7 @@ fun MapScreen(
                         }
                     }
                     Text(
-                        "Színvilág",
+                        tr("Színvilág", "Colour scheme"),
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
                     )
@@ -557,7 +563,36 @@ fun MapScreen(
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = { showTheme = false }) { Text("Bezárás") } },
+            confirmButton = { TextButton(onClick = { showTheme = false }) { Text(tr("Bezárás", "Close")) } },
+        )
+    }
+
+    if (showLanguage) {
+        AlertDialog(
+            onDismissRequest = { showLanguage = false },
+            title = { Text("Nyelv · Language") },
+            icon = { Icon(Icons.Default.Translate, contentDescription = null) },
+            text = {
+                Column {
+                    AppLanguage.entries.forEach { language ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showLanguage = false
+                                    Lang.set(context, language)
+                                }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = Lang.current == language, onClick = null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(language.label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showLanguage = false }) { Text(tr("Bezárás", "Close")) } },
         )
     }
 
@@ -572,14 +607,14 @@ fun MapScreen(
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (isDebugBuild) {
                         Text(
-                            "Ez egy fejlesztői (debug) build, nem a kiadott verzió.",
+                            tr("Ez egy fejlesztői (debug) build, nem a kiadott verzió.", "This is a development (debug) build, not the released version."),
                             color = DebugRed,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(bottom = 8.dp),
                         )
                     }
                     Text(
-                        "Verzió: v${BuildConfig.VERSION_NAME}" + if (isDebugBuild) " (debug)" else "",
+                        tr("Verzió", "Version") + ": v${BuildConfig.VERSION_NAME}" + if (isDebugBuild) " (debug)" else "",
                         modifier = Modifier.clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -587,24 +622,24 @@ fun MapScreen(
                             versionTaps++
                             val left = DEV_MODE_TAPS - versionTaps
                             when {
-                                prefs.devMode -> toast(context, "A fejlesztői mód már be van kapcsolva")
+                                prefs.devMode -> toast(context, tr("A fejlesztői mód már be van kapcsolva", "Developer mode is already on"))
                                 left == 0 -> {
                                     vm.setDevMode(true)
-                                    toast(context, "Fejlesztői mód bekapcsolva – a menüben találod")
+                                    toast(context, tr("Fejlesztői mód bekapcsolva – a menüben találod", "Developer mode is on – find it in the menu"))
                                 }
-                                left in 1..3 -> toast(context, "Még $left koppintás a fejlesztői módhoz")
+                                left in 1..3 -> toast(context, tr("Még $left koppintás a fejlesztői módhoz", "$left more taps to developer mode"))
                             }
                         },
                     )
                     AboutText()
                 }
             },
-            confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Rendben") } },
+            confirmButton = { TextButton(onClick = { showAbout = false }) { Text(tr("Rendben", "OK")) } },
             dismissButton = {
                 TextButton(onClick = {
                     showAbout = false
                     onOpenChangelog()
-                }) { Text("Változásnapló") }
+                }) { Text(tr("Változásnapló", "Changelog")) }
             },
         )
     }
@@ -619,7 +654,7 @@ private fun AppIconPicker(selected: AppIcon, icons: List<AppIcon>, onSelect: (Ap
     // A kezdőképernyőn látható ikon az ablak megnyitásakor; a váltás csak a háttérbe lépéskor történik meg.
     val shown = remember { LauncherIcons.current(context) }
     Text(
-        "Alkalmazásikon",
+        tr("Alkalmazásikon", "App icon"),
         style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
     )
@@ -647,8 +682,12 @@ private fun AppIconPicker(selected: AppIcon, icons: List<AppIcon>, onSelect: (Ap
     }
     if (selected != shown) {
         Text(
-            "Az új ikon akkor jelenik meg, amikor kilépsz az alkalmazásból. Egyes telefonokon a kezdőképernyőre " +
-                "kitett ikon ilyenkor eltűnik: tedd ki újra az alkalmazások listájából.",
+            tr(
+                "Az új ikon akkor jelenik meg, amikor kilépsz az alkalmazásból. Egyes telefonokon a kezdőképernyőre " +
+                    "kitett ikon ilyenkor eltűnik: tedd ki újra az alkalmazások listájából.",
+                "The new icon appears when you leave the app. On some phones the icon on the home screen disappears " +
+                    "at that point: add it again from the app list.",
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(top = 8.dp),
@@ -677,23 +716,32 @@ private fun toast(context: android.content.Context, text: String) {
 @Composable
 private fun AboutText() {
     val context = LocalContext.current
-    Text("Készítette: QuaternionDev\n\nAndroid alkalmazás Székesfehérvár helyi buszközlekedéséhez.")
+    Text(
+        tr(
+            "Készítette: QuaternionDev\n\nAndroid alkalmazás Székesfehérvár helyi buszközlekedéséhez.",
+            "Made by QuaternionDev\n\nAndroid app for the local buses of Székesfehérvár.",
+        ),
+    )
     Spacer(Modifier.height(12.dp))
     Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
         Column(Modifier.padding(12.dp)) {
             Text(UNOFFICIAL_TITLE, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Független projekt: nem a MÁV-csoport vagy a Volánbusz terméke, és nem áll kapcsolatban " +
-                    "velük. A pontos információkért lásd a MÁV-csoport oldalait.",
+                tr(
+                    "Független projekt: nem a MÁV-csoport vagy a Volánbusz terméke, és nem áll kapcsolatban " +
+                        "velük. A pontos információkért lásd a MÁV-csoport oldalait.",
+                    "An independent project: not a product of MÁV Group or Volánbusz, and not affiliated with " +
+                        "them. For authoritative information, see the MÁV Group websites.",
+                ),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
     Spacer(Modifier.height(12.dp))
-    Text("Kapcsolat", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    Text(tr("Kapcsolat", "Contact"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     Text(
-        "Hibajelzés, kérdés, vagy ha az alkalmazás a jogait sérti:",
+        tr("Hibajelzés, kérdés, vagy ha az alkalmazás a jogait sérti:", "Bug reports, questions, or if the app infringes your rights:"),
         style = MaterialTheme.typography.bodyMedium,
     )
     Text(
@@ -713,16 +761,24 @@ private fun AboutText() {
     ) {
         Icon(painterResource(R.drawable.ic_github), contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text("Forráskód a GitHubon")
+        Text(tr("Forráskód a GitHubon", "Source code on GitHub"))
     }
     Spacer(Modifier.height(12.dp))
     Text(
-        "Menetrend és járműadatok: MÁV-csoport (MÁV Plusz utazástervező). " +
-            "Térkép: OpenFreeMap, © OpenMapTiles, © OpenStreetMap közreműködők. " +
-            "Címkeresés: Photon (komoot).\n\n" +
-            "Forgalmi változások: MÁVINFORM (mavcsoport.hu).\n\n" +
-            "Névtelen statisztika: naponta legfeljebb egy jelzés a platformmal és a verziószámmal, azonosító és " +
-            "helyadat nélkül. A menü Névtelen statisztika pontjában kikapcsolható.",
+        tr(
+            "Menetrend és járműadatok: MÁV-csoport (MÁV Plusz utazástervező). " +
+                "Térkép: OpenFreeMap, © OpenMapTiles, © OpenStreetMap közreműködők. " +
+                "Címkeresés: Photon (komoot).\n\n" +
+                "Forgalmi változások: MÁVINFORM (mavcsoport.hu).\n\n" +
+                "Névtelen statisztika: naponta legfeljebb egy jelzés a platformmal és a verziószámmal, azonosító és " +
+                "helyadat nélkül. A menü Névtelen statisztika pontjában kikapcsolható.",
+            "Timetable and vehicle data: MÁV Group (MÁV Plusz journey planner). " +
+                "Map: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors. " +
+                "Address search: Photon (komoot).\n\n" +
+                "Service changes: MÁVINFORM (mavcsoport.hu).\n\n" +
+                "Anonymous statistics: at most one signal a day with the platform and the version number, without " +
+                "an identifier or location. It can be turned off in the menu under Anonymous statistics.",
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -746,6 +802,7 @@ private fun TopBar(
     onToggleUsageStats: () -> Unit,
     onAlerts: () -> Unit,
     onTheme: () -> Unit,
+    onLanguage: () -> Unit,
     onPass: () -> Unit,
     onWatches: () -> Unit,
     onDev: () -> Unit,
@@ -766,7 +823,7 @@ private fun TopBar(
                         Icon(Icons.Default.Search, contentDescription = null)
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            "Megálló vagy vonal keresése",
+                            tr("Megálló vagy vonal keresése", "Search stops or lines"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -792,12 +849,12 @@ private fun TopBar(
                     modifier = Modifier.size(52.dp),
                 ) {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Default.Layers, contentDescription = "Beállítások")
+                        Icon(Icons.Default.Layers, contentDescription = tr("Beállítások", "Settings"))
                     }
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("Helyközi buszok mutatása") },
+                        text = { Text(tr("Helyközi buszok mutatása", "Show intercity buses")) },
                         leadingIcon = { Checkbox(checked = showIntercity, onCheckedChange = null) },
                         onClick = {
                             menuOpen = false
@@ -806,7 +863,7 @@ private fun TopBar(
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Forgalmi hírek") },
+                        text = { Text(tr("Forgalmi hírek", "Service news")) },
                         leadingIcon = { Icon(Icons.Default.NotificationsActive, contentDescription = null) },
                         onClick = {
                             menuOpen = false
@@ -814,7 +871,7 @@ private fun TopBar(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Értesítés új változásról") },
+                        text = { Text(tr("Értesítés új változásról", "Notify about new changes")) },
                         leadingIcon = { Checkbox(checked = notifyAlerts, onCheckedChange = null) },
                         onClick = {
                             menuOpen = false
@@ -822,7 +879,7 @@ private fun TopBar(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Új verzió keresése") },
+                        text = { Text(tr("Új verzió keresése", "Check for updates")) },
                         leadingIcon = { Checkbox(checked = checkUpdates, onCheckedChange = null) },
                         onClick = {
                             menuOpen = false
@@ -830,7 +887,7 @@ private fun TopBar(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Névtelen statisztika") },
+                        text = { Text(tr("Névtelen statisztika", "Anonymous statistics")) },
                         leadingIcon = { Checkbox(checked = usageStats, onCheckedChange = null) },
                         onClick = {
                             menuOpen = false
@@ -838,7 +895,7 @@ private fun TopBar(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Egyéni értesítések") },
+                        text = { Text(tr("Egyéni értesítések", "Custom notifications")) },
                         leadingIcon = { Icon(Icons.Default.NotificationAdd, contentDescription = null) },
                         onClick = {
                             menuOpen = false
@@ -846,7 +903,7 @@ private fun TopBar(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Bérlet") },
+                        text = { Text(tr("Bérlet", "Travel pass")) },
                         leadingIcon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = null) },
                         onClick = {
                             menuOpen = false
@@ -854,16 +911,25 @@ private fun TopBar(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Téma") },
+                        text = { Text(tr("Téma", "Theme")) },
                         leadingIcon = { Icon(Icons.Default.Palette, contentDescription = null) },
                         onClick = {
                             menuOpen = false
                             onTheme()
                         },
                     )
+                    // Mindkét nyelven, hogy az is megtalálja, aki a másikat nem érti.
+                    DropdownMenuItem(
+                        text = { Text("Nyelv · Language") },
+                        leadingIcon = { Icon(Icons.Default.Translate, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onLanguage()
+                        },
+                    )
                     if (devMode) {
                         DropdownMenuItem(
-                            text = { Text("Fejlesztői mód") },
+                            text = { Text(tr("Fejlesztői mód", "Developer mode")) },
                             leadingIcon = { Icon(Icons.Default.BugReport, contentDescription = null) },
                             onClick = {
                                 menuOpen = false
@@ -872,7 +938,7 @@ private fun TopBar(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Változásnapló") },
+                        text = { Text(tr("Változásnapló", "Changelog")) },
                         leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },
                         onClick = {
                             menuOpen = false
@@ -880,7 +946,7 @@ private fun TopBar(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Névjegy") },
+                        text = { Text(tr("Névjegy", "About")) },
                         leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                         onClick = {
                             menuOpen = false
@@ -904,7 +970,7 @@ private fun TopBar(
                     Icon(Icons.Default.BugReport, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "TESZT · $devStatus",
+                        tr("TESZT", "TEST") + " · $devStatus",
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -921,7 +987,7 @@ private fun TopBar(
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.CloudOff, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Nincs kapcsolat, újrapróbálkozás…", style = MaterialTheme.typography.labelMedium)
+                    Text(tr("Nincs kapcsolat, újrapróbálkozás…", "No connection, retrying…"), style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

@@ -56,6 +56,7 @@ import hu.szfvbus.ui.common.LoadingBox
 import hu.szfvbus.ui.common.SectionHeader
 import hu.szfvbus.ui.common.appViewModelFactory
 import hu.szfvbus.util.searchKey
+import hu.szfvbus.util.tr
 import hu.szfvbus.util.userMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
@@ -147,7 +148,7 @@ fun SearchScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Vissza") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Vissza", "Back")) }
                 },
                 title = {
                     TextField(
@@ -156,9 +157,9 @@ fun SearchScreen(
                         placeholder = {
                             Text(
                                 when (purpose) {
-                                    SearchPurpose.BROWSE -> "Megálló vagy vonal"
-                                    SearchPurpose.PLAN_FROM -> "Honnan? (megálló vagy cím)"
-                                    SearchPurpose.PLAN_TO -> "Hová? (megálló vagy cím)"
+                                    SearchPurpose.BROWSE -> tr("Megálló vagy vonal", "Stop or line")
+                                    SearchPurpose.PLAN_FROM -> tr("Honnan? (megálló vagy cím)", "From? (stop or address)")
+                                    SearchPurpose.PLAN_TO -> tr("Hová? (megálló vagy cím)", "To? (stop or address)")
                                 },
                             )
                         },
@@ -167,7 +168,7 @@ fun SearchScreen(
                         trailingIcon = {
                             if (query.isNotEmpty()) {
                                 IconButton(onClick = { vm.setQuery("") }) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Törlés")
+                                    Icon(Icons.Default.Clear, contentDescription = tr("Törlés", "Clear"))
                                 }
                             }
                         },
@@ -188,7 +189,7 @@ fun SearchScreen(
                 item {
                     ResultRow(
                         icon = { Icon(Icons.Default.MyLocation, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                        title = "Saját helyzet",
+                        title = tr("Saját helyzet", "My location"),
                         subtitle = null,
                         onClick = onMyLocation,
                     )
@@ -196,7 +197,7 @@ fun SearchScreen(
             }
             if (net == null) item { LoadingBox() }
             if (lines.isNotEmpty()) {
-                item { SectionHeader("Vonalak") }
+                item { SectionHeader(tr("Vonalak", "Lines")) }
                 items(lines, key = { "l-" + it.id }) { line ->
                     ResultRow(
                         icon = { LineBadge(line.shortName, Color(line.color)) },
@@ -207,7 +208,7 @@ fun SearchScreen(
                 }
             }
             if (groups.isNotEmpty()) {
-                item { SectionHeader("Megállók") }
+                item { SectionHeader(tr("Megállók", "Stops")) }
                 items(groups, key = { "s-" + it.name }) { group ->
                     ResultRow(
                         icon = { Icon(Icons.Default.DirectionsBus, contentDescription = null) },
@@ -224,7 +225,7 @@ fun SearchScreen(
                     Text(p.message, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
                 }
                 is Load.Success -> if (p.data.isNotEmpty()) {
-                    item { SectionHeader("Címek, helyek") }
+                    item { SectionHeader(tr("Címek, helyek", "Addresses and places")) }
                     items(p.data) { place ->
                         ResultRow(
                             icon = { Icon(Icons.Default.Place, contentDescription = null) },
@@ -240,7 +241,7 @@ fun SearchScreen(
             ) {
                 item {
                     Text(
-                        "Nincs találat.",
+                        tr("Nincs találat.", "No results."),
                         modifier = Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

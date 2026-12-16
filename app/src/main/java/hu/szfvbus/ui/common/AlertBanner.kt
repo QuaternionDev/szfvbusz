@@ -44,6 +44,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hu.szfvbus.data.model.Alert
 import hu.szfvbus.util.TimeUtil
+import hu.szfvbus.ui.notice.HUNGARIAN_ONLY_NOTE
+import hu.szfvbus.util.Lang
+import hu.szfvbus.util.enPlural
+import hu.szfvbus.util.tr
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 
@@ -89,16 +93,22 @@ fun EarlyLoginWarning(modifier: Modifier = Modifier) {
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(
-                    "LEHET, HOGY HIBÁS AZ ÉLŐ ADAT",
+                    tr("LEHET, HOGY HIBÁS AZ ÉLŐ ADAT", "THE LIVE DATA MAY BE WRONG"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.accent,
                 )
                 Text(
-                    "Ez a busz jóval a menetrend előtt jár, ezért valószínűleg még el sem indult erre a járatra: " +
-                        "a sofőr korábban jelentkezett be, a busz pedig még az előző útját teszi meg, vagy a " +
-                        "végállomáson áll. Az élő idők és a busz helyzete most félrevezetők, a menetrend szerinti " +
-                        "időkkel számolj.",
+                    tr(
+                        "Ez a busz jóval a menetrend előtt jár, ezért valószínűleg még el sem indult erre a járatra: " +
+                            "a sofőr korábban jelentkezett be, a busz pedig még az előző útját teszi meg, vagy a " +
+                            "végállomáson áll. Az élő idők és a busz helyzete most félrevezetők, a menetrend szerinti " +
+                            "időkkel számolj.",
+                        "This bus is running well ahead of schedule, so it has probably not even started this trip: " +
+                            "the driver signed in early, and the bus is still finishing its previous trip or waiting " +
+                            "at the terminus. The live times and the bus position are misleading now; go by the " +
+                            "scheduled times.",
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -134,7 +144,7 @@ fun AlertBanner(alerts: List<Alert>, modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (alerts.size == 1) "FORGALMI VÁLTOZÁS" else "${alerts.size} FORGALMI VÁLTOZÁS",
+                        if (alerts.size == 1) tr("FORGALMI VÁLTOZÁS", "SERVICE CHANGE") else tr("${alerts.size} FORGALMI VÁLTOZÁS", "${alerts.size} SERVICE CHANGES"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.accent,
@@ -149,7 +159,7 @@ fun AlertBanner(alerts: List<Alert>, modifier: Modifier = Modifier) {
                 }
                 Icon(
                     if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (expanded) "Kevesebb" else "Részletek",
+                    contentDescription = if (expanded) tr("Kevesebb", "Less") else tr("Részletek", "Details"),
                     tint = colors.accent,
                 )
             }
@@ -175,11 +185,21 @@ fun AlertBanner(alerts: List<Alert>, modifier: Modifier = Modifier) {
                                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                                 },
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                            ) { Text("Teljes hír megnyitása", color = colors.accent) }
+                            ) { Text(tr("Teljes hír megnyitása", "Open the full article"), color = colors.accent) }
                         }
                     }
+                    if (Lang.english) {
+                        Text(
+                            HUNGARIAN_ONLY_NOTE,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.content.copy(alpha = 0.7f),
+                        )
+                    }
                     Text(
-                        "A megállók a menetrend szerint látszanak; az eltéréseket a fenti hír írja le.",
+                        tr(
+                            "A megállók a menetrend szerint látszanak; az eltéréseket a fenti hír írja le.",
+                            "The stops are shown as scheduled; the article above describes the changes.",
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.content.copy(alpha = 0.7f),
                     )
@@ -197,7 +217,7 @@ fun AlertTag(modifier: Modifier = Modifier) {
         Icon(Icons.Default.Warning, contentDescription = null, tint = colors.accent, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(4.dp))
         Text(
-            "Forgalmi változás",
+            tr("Forgalmi változás", "Service change"),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = colors.accent,
@@ -224,13 +244,13 @@ fun AlertSummaryBanner(alerts: List<Alert>, onClick: () -> Unit, modifier: Modif
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "${alerts.size} forgalmi változás",
+                    tr("${alerts.size} forgalmi változás", enPlural(alerts.size, "1 service change", "${alerts.size} service changes")),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
                 if (lines.isNotEmpty()) {
                     Text(
-                        "Érintett vonalak: ${lines.sortedWith(hu.szfvbus.util.LineNameComparator).joinToString(", ")}",
+                        tr("Érintett vonalak: ", "Affected lines: ") + "${lines.sortedWith(hu.szfvbus.util.LineNameComparator).joinToString(", ")}",
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

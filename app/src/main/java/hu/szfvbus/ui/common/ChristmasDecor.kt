@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import hu.szfvbus.data.ColorTheme
 import hu.szfvbus.ui.theme.LocalColorTheme
+import hu.szfvbus.util.tr
 
 /** Igaz, ha most a karácsonyi téma látszik. */
 val isChristmasTheme: Boolean
@@ -36,7 +37,7 @@ fun SantaHat(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Canvas(
         modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-            Toast.makeText(context, "Ho-ho-ho! Boldog karácsonyt! 🎅", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr("Ho-ho-ho! Boldog karácsonyt! 🎅", "Ho-ho-ho! Merry Christmas! 🎅"), Toast.LENGTH_SHORT).show()
         },
     ) {
         val u = size.width / 40f

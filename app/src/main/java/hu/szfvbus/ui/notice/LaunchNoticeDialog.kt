@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.PriorityHigh
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -54,7 +55,9 @@ import hu.szfvbus.data.model.LaunchNotice
 import hu.szfvbus.ui.theme.christmasRed
 import hu.szfvbus.ui.common.alertAccent
 import hu.szfvbus.ui.common.period
+import hu.szfvbus.util.Lang
 import hu.szfvbus.util.LineNameComparator
+import hu.szfvbus.util.tr
 
 /** A térképen és az élő követésről szóló figyelmeztetésen használt sárga. */
 val LiveCoverageYellow = Color(0xFFFFC107)
@@ -68,18 +71,29 @@ private fun liveCoverageAccent(): Color =
 /** Egy bekezdés vége, amelyet újabb bekezdés követ. */
 private val paragraphBreak = Regex("""</p>\s*(?=<(p|div|h\d)[\s>])""")
 
-private const val LIVE_COVERAGE_TITLE ="Nem minden busz követhető még élőben"
+private val LIVE_COVERAGE_TITLE: String get() = tr("Nem minden busz követhető még élőben", "Not every bus can be tracked live yet")
 
-private const val LIVE_COVERAGE_BODY =
-    "<p>A fehérvári helyi buszokra felszerelték a <b>fedélzeti egységeket (OBU)</b>, amelyek GPS " +
-        "alapján küldik a busz helyzetét. A hivatalos közlemény szerint (2026. november 16.) mára " +
-        "<b>minden helyi busz megkapta</b>.</p>" +
-        "<p>A tapasztalataink szerint azonban <b>még nem minden busz látszik élőben</b>, és várhatóan " +
-        "<b>2027 elejéig</b> lesznek olyan járatok, amelyek nem követhetők. Ami a térképen látszik, az valós " +
-        "helyzet. Ha egy járat nem látszik, attól még <b>közlekedhet</b>: ilyenkor a menetrend szerinti " +
-        "időket mutatjuk, ÉLŐ jelzés nélkül.</p>" +
-        "<p>Ez a figyelmeztetés akkor tűnik el, amikor a tapasztalatok szerint is minden buszon ténylegesen " +
-        "működik az élő követés.</p>"
+private val LIVE_COVERAGE_BODY: String
+    get() = tr(
+        "<p>A fehérvári helyi buszokra felszerelték a <b>fedélzeti egységeket (OBU)</b>, amelyek GPS " +
+            "alapján küldik a busz helyzetét. A hivatalos közlemény szerint (2026. november 16.) mára " +
+            "<b>minden helyi busz megkapta</b>.</p>" +
+            "<p>A tapasztalataink szerint azonban <b>még nem minden busz látszik élőben</b>, és várhatóan " +
+            "<b>2027 elejéig</b> lesznek olyan járatok, amelyek nem követhetők. Ami a térképen látszik, az valós " +
+            "helyzet. Ha egy járat nem látszik, attól még <b>közlekedhet</b>: ilyenkor a menetrend szerinti " +
+            "időket mutatjuk, ÉLŐ jelzés nélkül.</p>" +
+            "<p>Ez a figyelmeztetés akkor tűnik el, amikor a tapasztalatok szerint is minden buszon ténylegesen " +
+            "működik az élő követés.</p>",
+        "<p>The local buses of Székesfehérvár have been fitted with <b>on-board units (OBU)</b> that send the " +
+            "bus position based on GPS. According to the official announcement (16 November 2026), " +
+            "<b>every local bus has one by now</b>.</p>" +
+            "<p>In our experience, however, <b>not every bus shows up live yet</b>, and there will probably be " +
+            "trips that cannot be tracked <b>until early 2027</b>. What you see on the map is the real " +
+            "position. If a trip is not visible, it may still <b>be running</b>: in that case we show the " +
+            "scheduled times, without the LIVE label.</p>" +
+            "<p>This notice will disappear once live tracking actually works on every bus in our " +
+            "experience too.</p>",
+    )
 
 /** A Székesfehérvár Városportál cikke az OBU-k felszereléséről. */
 private const val OBU_ARTICLE_URL =
@@ -88,56 +102,106 @@ private const val OBU_ARTICLE_URL =
 /** Hibajelzéshez és a jogtulajdonosok megkereséseihez. */
 const val CONTACT_EMAIL = "szfvbuszapp@quaternion.hu"
 
-const val UNOFFICIAL_TITLE = "Nem hivatalos alkalmazás"
+val UNOFFICIAL_TITLE: String get() = tr("Nem hivatalos alkalmazás", "Unofficial app")
 
-private const val PAY_AND_GO_TITLE = "Bankkártyával is fizethetsz a buszon"
+private val PAY_AND_GO_TITLE: String get() = tr("Bankkártyával is fizethetsz a buszon", "You can also pay by bank card on the bus")
 
-private const val PAY_AND_GO_BODY =
-    "<p>2026. november 16-tól a fehérvári helyi buszok egy részén, egyelőre tesztüzemben <b>36 járművön</b> " +
-        "<b>bankkártyával, telefonnal vagy okosórával</b> is vehetsz vonaljegyet (Pay&amp;GO): csak érintsd " +
-        "a kártyát a buszon lévő készülékhez. Nem kell regisztrálni, sem alkalmazást letölteni.</p>" +
-        "<p><b>Melyik buszon?</b> A lehetőség nem vonalhoz, hanem buszhoz kötött. A MÁV tájékoztatása szerint " +
-        "az <b>RVY rendszámú csuklós (újabb csuklós Mercedes)</b> és az <b>elektromos</b> buszokon biztosan van készülék.</p>" +
-        "<p>Ezeket a buszokat az alkalmazásban <b>bankkártya ikon</b> jelöli, amikor élőben látszanak: a járat " +
-        "adatainál, utazás közben és az indulási listákban.</p>" +
-        "<p><b>A jelölés még néhol pontatlan lehet</b>, mert a készülékkel rendelkező buszokat mi is " +
-        "folyamatosan vesszük fel. Ha egy buszon nincs ikon, attól még lehet rajta készülék. Ha eltérést " +
-        "látsz, írj a <b>$CONTACT_EMAIL</b> címre.</p>" +
-        "<p>Jó tudni: a jegy ugyanannyiba kerül, mint a buszvezetőnél, egy érintéssel legfeljebb két jegyet " +
-        "vehetsz, és csak Mastercard vagy Visa kártyával lehet fizetni. A jegy csak arra a buszra érvényes, " +
-        "átszállni nem lehet vele. Ellenőrzéskor azt a kártyát, telefont vagy órát kell felmutatnod, " +
-        "amellyel fizettél.</p>"
+private val PAY_AND_GO_BODY: String
+    get() = tr(
+        "<p>2026. november 16-tól a fehérvári helyi buszok egy részén, egyelőre tesztüzemben <b>36 járművön</b> " +
+            "<b>bankkártyával, telefonnal vagy okosórával</b> is vehetsz vonaljegyet (Pay&amp;GO): csak érintsd " +
+            "a kártyát a buszon lévő készülékhez. Nem kell regisztrálni, sem alkalmazást letölteni.</p>" +
+            "<p><b>Melyik buszon?</b> A lehetőség nem vonalhoz, hanem buszhoz kötött. A MÁV tájékoztatása szerint " +
+            "az <b>RVY rendszámú csuklós (újabb csuklós Mercedes)</b> és az <b>elektromos</b> buszokon biztosan van készülék.</p>" +
+            "<p>Ezeket a buszokat az alkalmazásban <b>bankkártya ikon</b> jelöli, amikor élőben látszanak: a járat " +
+            "adatainál, utazás közben és az indulási listákban.</p>" +
+            "<p><b>A jelölés még néhol pontatlan lehet</b>, mert a készülékkel rendelkező buszokat mi is " +
+            "folyamatosan vesszük fel. Ha egy buszon nincs ikon, attól még lehet rajta készülék. Ha eltérést " +
+            "látsz, írj a <b>$CONTACT_EMAIL</b> címre.</p>" +
+            "<p>Jó tudni: a jegy ugyanannyiba kerül, mint a buszvezetőnél, egy érintéssel legfeljebb két jegyet " +
+            "vehetsz, és csak Mastercard vagy Visa kártyával lehet fizetni. A jegy csak arra a buszra érvényes, " +
+            "átszállni nem lehet vele. Ellenőrzéskor azt a kártyát, telefont vagy órát kell felmutatnod, " +
+            "amellyel fizettél.</p>",
+        "<p>Since 16 November 2026, on some of the local buses of Székesfehérvár (for now a trial on " +
+            "<b>36 vehicles</b>) you can buy a single ticket <b>with a bank card, phone or smartwatch</b> " +
+            "(Pay&amp;GO): just tap the card on the reader on the bus. No registration or app is needed.</p>" +
+            "<p><b>Which bus?</b> The option depends on the bus, not the line. According to MÁV, the " +
+            "<b>articulated buses with RVY plates (newer articulated Mercedes)</b> and the <b>electric</b> buses " +
+            "certainly have a reader.</p>" +
+            "<p>The app marks these buses with a <b>bank card icon</b> when they are visible live: in the trip " +
+            "details, during a ride and in the departure lists.</p>" +
+            "<p><b>The marking may still be inaccurate in places</b>, because we keep adding the buses with a " +
+            "reader as we learn about them. A bus without the icon may still have a reader. If you notice a " +
+            "mismatch, write to <b>$CONTACT_EMAIL</b>.</p>" +
+            "<p>Good to know: the ticket costs the same as from the driver, one tap buys at most two tickets, " +
+            "and only Mastercard or Visa cards are accepted. The ticket is valid only on that bus; you cannot " +
+            "transfer with it. During an inspection, show the card, phone or watch you paid with.</p>",
+    )
 
-private const val CHRISTMAS_TITLE = "Megérkezett a karácsonyi téma"
+private val CHRISTMAS_TITLE: String get() = tr("Megérkezett a karácsonyi téma", "The Christmas theme is here")
 
-private const val CHRISTMAS_BODY =
-    "<p>December ${ChristmasSeason.LAST_DAY}-ig ünnepi színekben is használhatod az alkalmazást: " +
-        "<b>fenyőzöld és piros</b>, világos és sötét módban is.</p>" +
-        "<p>Bármikor visszaválthatsz a menü <b>Téma</b> pontjában. December ${ChristmasSeason.LAST_DAY}. után " +
-        "az alkalmazás magától visszaáll a korábbi színvilágra.</p>" +
-        "<p>Kellemes ünnepeket kívánunk! 🎄</p>"
+private val CHRISTMAS_BODY: String
+    get() = tr(
+        "<p>December ${ChristmasSeason.LAST_DAY}-ig ünnepi színekben is használhatod az alkalmazást: " +
+            "<b>fenyőzöld és piros</b>, világos és sötét módban is.</p>" +
+            "<p>Bármikor visszaválthatsz a menü <b>Téma</b> pontjában. December ${ChristmasSeason.LAST_DAY}. után " +
+            "az alkalmazás magától visszaáll a korábbi színvilágra.</p>" +
+            "<p>Kellemes ünnepeket kívánunk! 🎄</p>",
+        "<p>Until ${ChristmasSeason.LAST_DAY} December you can use the app in festive colours: " +
+            "<b>pine green and red</b>, in both light and dark mode.</p>" +
+            "<p>You can switch back any time in the menu under <b>Theme</b>. After ${ChristmasSeason.LAST_DAY} " +
+            "December the app returns to your previous colour scheme by itself.</p>" +
+            "<p>Happy holidays! 🎄</p>",
+    )
 
 /** A MÁV-csoport Pay&GO tájékoztató oldala. */
 private const val PAY_AND_GO_URL = "https://www.mavcsoport.hu/payandgo"
 
-private const val UNOFFICIAL_BODY =
-    "<p>Az SzfvBusz <b>független projekt</b>: nem a MÁV-csoport vagy a Volánbusz terméke, és nem áll " +
-        "kapcsolatban velük.</p>" +
-        "<p>Az adatokat a MÁV-csoport nyilvános utazástervezőjéből tölti le. Ezek eltérhetnek a valóságtól, " +
-        "ezért utazás előtt érdemes a <b>hivatalos forrásokat</b> is megnézni.</p>" +
-        "<p>Hibát találtál, vagy kérdésed van? Írj a <b>$CONTACT_EMAIL</b> címre. Ezt a címet a Névjegyben " +
-        "is megtalálod.</p>"
+private val UNOFFICIAL_BODY: String
+    get() = tr(
+        "<p>Az SzfvBusz <b>független projekt</b>: nem a MÁV-csoport vagy a Volánbusz terméke, és nem áll " +
+            "kapcsolatban velük.</p>" +
+            "<p>Az adatokat a MÁV-csoport nyilvános utazástervezőjéből tölti le. Ezek eltérhetnek a valóságtól, " +
+            "ezért utazás előtt érdemes a <b>hivatalos forrásokat</b> is megnézni.</p>" +
+            "<p>Hibát találtál, vagy kérdésed van? Írj a <b>$CONTACT_EMAIL</b> címre. Ezt a címet a Névjegyben " +
+            "is megtalálod.</p>",
+        "<p>SzfvBusz is an <b>independent project</b>: it is not a product of MÁV Group or Volánbusz, and " +
+            "it is not affiliated with them.</p>" +
+            "<p>It downloads its data from the public journey planner of MÁV Group. The data may differ from " +
+            "reality, so it is worth checking the <b>official sources</b> before you travel.</p>" +
+            "<p>Found a bug or have a question? Write to <b>$CONTACT_EMAIL</b>. You can also find this address " +
+            "under About.</p>",
+    )
 
-private const val USAGE_STATS_TITLE = "Névtelen használati statisztika"
+private const val LANGUAGE_BODY =
+    "<p>The app is now also available in <b>English</b> (beta). You can switch now, or any time later in the " +
+        "menu under <b>Nyelv · Language</b>.</p>" +
+        "<p>Az alkalmazás mostantól <b>angolul</b> is használható. A menü <b>Nyelv · Language</b> pontjában " +
+        "bármikor válthatsz.</p>"
 
-private const val USAGE_STATS_BODY =
-    "<p>Szeretnénk tudni, nagyjából hányan használják az SzfvBuszt, és melyik verziót. Ezért az alkalmazás " +
-        "<b>naponta legfeljebb egyszer</b> küld egy rövid jelzést a saját számlálónknak.</p>" +
-        "<p>A jelzésben csak ennyi van: a <b>platform</b> (Android), a <b>verziószám</b>, és hogy ez-e a hónap " +
-        "első jelzése, illetve egy új telepítés első jelzése. <b>Nincs benne azonosító, helyadat, kedvenc vagy " +
-        "keresés</b>, az IP-címedet sem tároljuk. Csak napi összesítések készülnek belőle.</p>" +
-        "<p>Ha nem szeretnéd, kapcsold ki itt, vagy később bármikor a menü <b>Névtelen statisztika</b> " +
-        "pontjában.</p>"
+/** A forgalmi hírek a MÁV-tól csak magyarul érkeznek; angol nyelvnél ezt jelezzük mellettük. */
+const val HUNGARIAN_ONLY_NOTE = "Service notices are published by MÁV in Hungarian only."
+
+private val USAGE_STATS_TITLE: String get() = tr("Névtelen használati statisztika", "Anonymous usage statistics")
+
+private val USAGE_STATS_BODY: String
+    get() = tr(
+        "<p>Szeretnénk tudni, nagyjából hányan használják az SzfvBuszt, és melyik verziót. Ezért az alkalmazás " +
+            "<b>naponta legfeljebb egyszer</b> küld egy rövid jelzést a saját számlálónknak.</p>" +
+            "<p>A jelzésben csak ennyi van: a <b>platform</b> (Android), a <b>verziószám</b>, és hogy ez-e a hónap " +
+            "első jelzése, illetve egy új telepítés első jelzése. <b>Nincs benne azonosító, helyadat, kedvenc vagy " +
+            "keresés</b>, az IP-címedet sem tároljuk. Csak napi összesítések készülnek belőle.</p>" +
+            "<p>Ha nem szeretnéd, kapcsold ki itt, vagy később bármikor a menü <b>Névtelen statisztika</b> " +
+            "pontjában.</p>",
+        "<p>We would like to know roughly how many people use SzfvBusz, and which version. So the app sends " +
+            "a short signal to our own counter <b>at most once a day</b>.</p>" +
+            "<p>The signal contains only this: the <b>platform</b> (Android), the <b>version number</b>, and " +
+            "whether it is the first signal of the month or the first signal of a new install. <b>It contains " +
+            "no identifier, location, favourites or searches</b>, and we do not store your IP address either. " +
+            "Only daily totals are kept.</p>" +
+            "<p>If you would rather not, turn it off here, or any time later in the menu under " +
+            "<b>Anonymous statistics</b>.</p>",
+    )
 
 /** Kis sárga felkiáltójel a térképen, mindig látható; az élő követésről szóló figyelmeztetést nyitja meg. */
 @Composable
@@ -188,32 +252,32 @@ fun LaunchNoticeDialog(
     val body: String
     val details: List<String>
     val url: String?
-    var linkText = "Teljes hír megnyitása"
+    var linkText = tr("Teljes hír megnyitása", "Open the full article")
     var actionText = ""
     when (notice) {
         LaunchNotice.LiveCoverage -> {
             icon = Icons.Default.PriorityHigh
             iconBackground = LiveCoverageYellow
             iconTint = OnLiveCoverageYellow
-            kicker = "ÉLŐ KÖVETÉS"
+            kicker = tr("ÉLŐ KÖVETÉS", "LIVE TRACKING")
             accent = liveCoverageAccent()
             title = LIVE_COVERAGE_TITLE
             body = LIVE_COVERAGE_BODY
             details = emptyList()
             url = OBU_ARTICLE_URL
-            linkText = "A város cikke az OBU-król"
+            linkText = tr("A város cikke az OBU-król", "The city's article about the OBUs")
         }
         LaunchNotice.Unofficial -> {
             icon = Icons.Default.Info
             accent = MaterialTheme.colorScheme.primary
             iconBackground = accent
             iconTint = MaterialTheme.colorScheme.onPrimary
-            kicker = "FIGYELEM"
+            kicker = tr("FIGYELEM", "PLEASE NOTE")
             title = UNOFFICIAL_TITLE
             body = UNOFFICIAL_BODY
             details = emptyList()
             url = "mailto:$CONTACT_EMAIL"
-            linkText = "E-mail írása"
+            linkText = tr("E-mail írása", "Write an e-mail")
         }
         // Saját ablakban jelenik meg (lásd TravelPassDialog); ide csak a teljesség kedvéért tartozik szöveg.
         LaunchNotice.TravelPass -> {
@@ -221,10 +285,14 @@ fun LaunchNoticeDialog(
             accent = MaterialTheme.colorScheme.primary
             iconBackground = accent
             iconTint = MaterialTheme.colorScheme.onPrimary
-            kicker = "BÉRLET"
-            title = "Van elektronikus bérleted?"
-            body = "<p>A menü <b>Bérlet</b> pontjában megadhatod, melyik alkalmazásban van a bérleted, " +
-                "és a térképről egy koppintással megnyithatod.</p>"
+            kicker = tr("BÉRLET", "TRAVEL PASS")
+            title = tr("Van elektronikus bérleted?", "Do you have an electronic pass?")
+            body = tr(
+                "<p>A menü <b>Bérlet</b> pontjában megadhatod, melyik alkalmazásban van a bérleted, " +
+                    "és a térképről egy koppintással megnyithatod.</p>",
+                "<p>In the menu under <b>Travel pass</b> you can set which app holds your pass, " +
+                    "and open it from the map with one tap.</p>",
+            )
             details = emptyList()
             url = null
         }
@@ -233,35 +301,48 @@ fun LaunchNoticeDialog(
             accent = MaterialTheme.colorScheme.primary
             iconBackground = accent
             iconTint = MaterialTheme.colorScheme.onPrimary
-            kicker = "ÚJ: PAY&GO"
+            kicker = tr("ÚJ: PAY&GO", "NEW: PAY&GO")
             title = PAY_AND_GO_TITLE
             body = PAY_AND_GO_BODY
             details = emptyList()
             url = PAY_AND_GO_URL
-            linkText = "Részletek a MÁV-csoport oldalán"
+            linkText = tr("Részletek a MÁV-csoport oldalán", "Details on the MÁV Group website")
         }
         is LaunchNotice.Christmas -> {
             icon = Icons.Default.Park
             accent = christmasRed(dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f)
             iconBackground = accent
             iconTint = MaterialTheme.colorScheme.surfaceContainerHigh
-            kicker = "ÚJ: KARÁCSONYI TÉMA"
+            kicker = tr("ÚJ: KARÁCSONYI TÉMA", "NEW: CHRISTMAS THEME")
             title = CHRISTMAS_TITLE
             body = CHRISTMAS_BODY
             details = emptyList()
             url = null
-            actionText = "Átváltok a karácsonyi témára"
+            actionText = tr("Átváltok a karácsonyi témára", "Switch to the Christmas theme")
         }
         LaunchNotice.UsageStats -> {
             icon = Icons.Default.Insights
             accent = MaterialTheme.colorScheme.primary
             iconBackground = accent
             iconTint = MaterialTheme.colorScheme.onPrimary
-            kicker = "ÚJ: STATISZTIKA"
+            kicker = tr("ÚJ: STATISZTIKA", "NEW: STATISTICS")
             title = USAGE_STATS_TITLE
             body = USAGE_STATS_BODY
             details = emptyList()
             url = null
+        }
+        // Az idegen nyelvű telefonokon egyszer, mindkét nyelven: angolul is használható az alkalmazás.
+        LaunchNotice.Language -> {
+            icon = Icons.Default.Translate
+            accent = MaterialTheme.colorScheme.primary
+            iconBackground = accent
+            iconTint = MaterialTheme.colorScheme.onPrimary
+            kicker = "NEW: ENGLISH · ÚJ: ANGOL NYELV"
+            title = "SzfvBusz in English"
+            body = LANGUAGE_BODY
+            details = emptyList()
+            url = null
+            actionText = "Switch to English"
         }
         is LaunchNotice.TrafficChange -> {
             val alert = notice.alert
@@ -269,14 +350,15 @@ fun LaunchNoticeDialog(
             icon = Icons.Default.Warning
             iconBackground = accent
             iconTint = MaterialTheme.colorScheme.surfaceContainerHigh
-            kicker = "FORGALMI VÁLTOZÁS"
+            kicker = tr("FORGALMI VÁLTOZÁS", "SERVICE CHANGE")
             title = alert.header
             body = alert.description
             details = listOfNotNull(
                 alert.lines.takeIf { it.isNotEmpty() }
                     ?.sortedWith(LineNameComparator)
-                    ?.joinToString(", ", prefix = "Érintett vonalak: "),
+                    ?.joinToString(", ", prefix = tr("Érintett vonalak: ", "Affected lines: ")),
                 alert.period(),
+                HUNGARIAN_ONLY_NOTE.takeIf { Lang.english },
             )
             url = alert.url?.takeIf { it.startsWith("http") }
         }
@@ -358,13 +440,13 @@ fun LaunchNoticeDialog(
                 Spacer(Modifier.height(20.dp))
                 if (canHide) {
                     OutlinedButton(onClick = onHide, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                        Text("Ne mutasd újra")
+                        Text(tr("Ne mutasd újra", "Don't show again"))
                     }
                     Spacer(Modifier.height(10.dp))
                 }
                 if (onAction != null) {
                     OutlinedButton(onClick = onOk, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                        Text("Most nem")
+                        Text(tr("Most nem", "Not now"))
                     }
                     Spacer(Modifier.height(10.dp))
                     Button(onClick = onAction, modifier = Modifier.fillMaxWidth().height(48.dp)) {
@@ -378,7 +460,7 @@ fun LaunchNoticeDialog(
                         Spacer(Modifier.height(10.dp))
                     }
                     Button(onClick = onOk, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                        Text("Rendben")
+                        Text(tr("Rendben", "OK"))
                     }
                 }
             }
