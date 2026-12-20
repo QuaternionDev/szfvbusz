@@ -13,12 +13,24 @@ class HolidayScheduleTest {
     @Test
     fun ordinaryDaysHaveNoNotice() {
         assertNull(holidayNoticeFor(LocalDate.of(2026, 12, 15)))
+        assertNull(holidayNoticeFor(LocalDate.of(2026, 12, 19)))
         assertNull(holidayNoticeFor(LocalDate.of(2026, 12, 27)))
         assertNull(holidayNoticeFor(LocalDate.of(2027, 1, 2)))
     }
 
     @Test
+    fun winterBreakWeekdaysShowNotice() {
+        val n = holidayNoticeFor(LocalDate.of(2026, 12, 21))!!
+        assertEquals(Holiday.WINTER_BREAK, n.holiday)
+        assertTrue(n.today)
+        assertEquals(Holiday.WINTER_BREAK, holidayNoticeFor(LocalDate.of(2026, 12, 29))!!.holiday)
+        // A téli szünetről előző nap (vasárnap) nem szól.
+        assertNull(holidayNoticeFor(LocalDate.of(2026, 12, 20)))
+    }
+
+    @Test
     fun dayBeforeWarnsAboutTomorrow() {
+        // December 23-án a másnapi szenteste fontosabb, mint az aznapi téli szünet.
         val eve = holidayNoticeFor(LocalDate.of(2026, 12, 23))!!
         assertEquals(Holiday.CHRISTMAS_EVE, eve.holiday)
         assertFalse(eve.today)
@@ -47,7 +59,8 @@ class HolidayScheduleTest {
     }
 
     @Test
-    fun worksInAnyYear() {
-        assertEquals(Holiday.CHRISTMAS_EVE, holidayNoticeFor(LocalDate.of(2030, 12, 24))!!.holiday)
+    fun noStaleNoticeInOtherYears() {
+        // Az idők évente változnak, ezért csak a 2026/27-es időszakra szól.
+        assertNull(holidayNoticeFor(LocalDate.of(2027, 12, 24)))
     }
 }

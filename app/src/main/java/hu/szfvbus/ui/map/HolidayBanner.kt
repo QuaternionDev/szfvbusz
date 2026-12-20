@@ -25,7 +25,8 @@ import hu.szfvbus.data.HolidayNotice
 import hu.szfvbus.util.tr
 
 /**
- * Sáv a keresősáv alatt az ünnepnapokon és az előttük lévő napon: az ünnepi menetrendre figyelmeztet.
+ * Sáv a keresősáv alatt a téli szünet hétköznapjain, az ünnepnapokon és az előttük lévő napon: az ünnepi
+ * menetrendre figyelmeztet.
  * Az indulások már eszerint látszanak; a sáv csak arra emlékeztet, hogy ne a megszokottal számoljanak.
  * Az X bezárja aznapra.
  */

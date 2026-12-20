@@ -80,12 +80,13 @@ val RELEASES = listOf(
                     "Nyelv · Language; on phones set to another language, we also offer it on first launch.",
             ),
             new(
-                "Ünnepi menetrend: szenteste, karácsonykor, szilveszterkor és újévkor (és az előttük lévő napon) " +
-                    "egy sáv a térkép tetején figyelmeztet, hogy a buszok a szokásostól eltérően járnak. Az indulási " +
-                    "idők már az ünnepi menetrendet mutatják.",
-                "Holiday timetable: on Christmas Eve, Christmas, New Year's Eve and New Year's Day (and the day " +
-                    "before each) a bar at the top of the map warns that buses run differently from usual. The " +
-                    "departure times already follow the holiday timetable.",
+                "Ünnepi menetrend: a téli szünetben, szenteste, karácsonykor, szilveszterkor és újévkor (és az " +
+                    "ünnepek előtti napon) egy sáv a térkép tetején figyelmeztet, hogy a buszok a szokásostól " +
+                    "eltérően járnak, és mikor indul az utolsó busz. Az indulási idők már az ünnepi menetrendet mutatják.",
+                "Holiday timetable: during the winter break, on Christmas Eve, Christmas, New Year's Eve and New " +
+                    "Year's Day (and the day before each holiday) a bar at the top of the map warns that buses run " +
+                    "differently from usual, and when the last bus leaves. The departure times already follow the " +
+                    "holiday timetable.",
             ),
             new(
                 "Névtelen használati statisztika: az alkalmazás naponta legfeljebb egyszer jelzi a verziószámát, " +
