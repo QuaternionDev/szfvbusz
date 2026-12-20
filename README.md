@@ -54,8 +54,15 @@ Android alkalmazás Székesfehérvár helyi buszközlekedéséhez.
   mindig az élő követésről szóló az első), az érintett vonalaknál sárga bannerként, és az
   újakról értesítés is jön. A megállók és az útvonal ilyenkor nem változnak, az eltérést a
   hír írja le.
+- **Ünnepi menetrend**: a téli szünetben és az ünnepnapokon (és előttük egy nappal) egy sáv a
+  térkép tetején jelzi, hogy a buszok a szokásostól eltérően járnak, és mikor indul az utolsó
+  busz. Koppintásra megnyílik a város hivatalos közleménye.
+- **Gyorsmenü**: az alkalmazás ikonját hosszan nyomva egyből a Közelben, a Kedvencek vagy a
+  Tervező nyitható meg.
+- **Angol nyelv [BÉTA]**: az alkalmazás angolul is használható (a menü „Nyelv · Language”
+  pontjában). Alapból magyar, a telefon nyelvétől függetlenül; a MÁVINFORM-hírek magyarul maradnak.
 - **Beállítások**: téma (rendszer szerint / világos / sötét) és színvilág (SzfvBusz vagy BudapestGO
-  színek), a helyközi buszok megjelenítése
+  színek), nyelv, a helyközi buszok megjelenítése
   és az értesítések ki- és bekapcsolása. A Változásnaplóban az eddigi verziók változásai
   olvashatók.
 - **Fejlesztői mód** (rejtett): tesztfunkciók, többek közt az idő eltolása, szimulált buszok
