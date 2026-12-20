@@ -82,10 +82,12 @@ val RELEASES = listOf(
             new(
                 "Ünnepi menetrend: a téli szünetben, szenteste, karácsonykor, szilveszterkor és újévkor (és az " +
                     "ünnepek előtti napon) egy sáv a térkép tetején figyelmeztet, hogy a buszok a szokásostól " +
-                    "eltérően járnak, és mikor indul az utolsó busz. Az indulási idők már az ünnepi menetrendet mutatják.",
+                    "eltérően járnak, és mikor indul az utolsó busz. Koppintásra megnyílik a város hivatalos " +
+                    "közleménye. Az indulási idők már az ünnepi menetrendet mutatják.",
                 "Holiday timetable: during the winter break, on Christmas Eve, Christmas, New Year's Eve and New " +
                     "Year's Day (and the day before each holiday) a bar at the top of the map warns that buses run " +
-                    "differently from usual, and when the last bus leaves. The departure times already follow the " +
+                    "differently from usual, and when the last bus leaves. Tap it to open the city's official " +
+                    "notice. The departure times already follow the " +
                     "holiday timetable.",
             ),
             new(

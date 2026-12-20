@@ -875,6 +875,14 @@ class MapViewModel(container: AppContainer) : ViewModel() {
     }
 
     /** „Ne mutasd újra”: a figyelmeztetés többé nem jelenik meg indításkor. */
+    /** Az ünnepi sáv bezárása csak erre a megnyitásra szól: a ViewModellel együtt elfelejtődik. */
+    private val _holidayHidden = MutableStateFlow(false)
+    val holidayHidden: StateFlow<Boolean> = _holidayHidden.asStateFlow()
+
+    fun hideHoliday() {
+        _holidayHidden.value = true
+    }
+
     fun hideNotice(id: String) {
         closedNotices.update { it + id }
         val current = (_alerts.value + launchAlerts.value.orEmpty()).map { it.id }.toSet() +

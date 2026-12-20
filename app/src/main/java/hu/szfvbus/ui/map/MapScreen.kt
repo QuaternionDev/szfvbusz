@@ -165,6 +165,7 @@ fun MapScreen(
     val vehicles by vm.vehicles.collectAsStateWithLifecycle()
     val updatedAt by vm.vehiclesUpdatedAt.collectAsStateWithLifecycle()
     val vehicleError by vm.vehicleError.collectAsStateWithLifecycle()
+    val holidayHidden by vm.holidayHidden.collectAsStateWithLifecycle()
     val selection by vm.selection.collectAsStateWithLifecycle()
     val departures by vm.departures.collectAsStateWithLifecycle()
     val trip by vm.trip.collectAsStateWithLifecycle()
@@ -399,8 +400,8 @@ fun MapScreen(
                         devStatus = if (prefs.devMode && now > 0) devStatusText() else null,
                         offline = vehicleError != null,
                         // Az óraütések miatt éjfélkor magától a következő napra vált.
-                        holiday = holidayNoticeFor(TimeUtil.today())?.takeIf { it.id !in prefs.hiddenNotices },
-                        onCloseHoliday = vm::hideNotice,
+                        holiday = holidayNoticeFor(TimeUtil.today())?.takeIf { !holidayHidden },
+                        onCloseHoliday = vm::hideHoliday,
                         onSearch = onOpenSearch,
                         onToggleIntercity = { vm.setShowIntercity(!prefs.showIntercity) },
                         onToggleNotify = { vm.setNotifyAlerts(!prefs.notifyAlerts) },
@@ -794,7 +795,7 @@ private fun TopBar(
     devStatus: String?,
     offline: Boolean,
     holiday: HolidayNotice?,
-    onCloseHoliday: (id: String) -> Unit,
+    onCloseHoliday: () -> Unit,
     onSearch: () -> Unit,
     onToggleIntercity: () -> Unit,
     onToggleNotify: () -> Unit,
@@ -957,7 +958,7 @@ private fun TopBar(
             }
         }
         if (holiday != null) {
-            HolidayBanner(holiday, onClose = { onCloseHoliday(holiday.id) }, Modifier.padding(top = 8.dp))
+            HolidayBanner(holiday, onClose = onCloseHoliday, Modifier.padding(top = 8.dp))
         }
         if (devStatus != null) {
             Surface(

@@ -144,7 +144,13 @@ data class HolidayNotice(val holiday: Holiday, val date: LocalDate, val today: B
         get() = if (today) holiday.title else tr("Holnap: ${holiday.title.lowercase()}", "Tomorrow: ${holiday.title}")
 
     val text: String get() = if (today) holiday.todayText else holiday.tomorrowText
+
+    /** A sávra koppintva megnyíló hivatalos közlemény. */
+    val url: String get() = HOLIDAY_SOURCE_URL
 }
+
+/** Székesfehérvár hivatalos közleménye a 2026/27-es ünnepi menetrendről (Városportál, 2026. 12. 17.). */
+const val HOLIDAY_SOURCE_URL = "https://www.szekesfehervar.hu/az-unnepi-idoszakban-valtozik-az-autobuszok-menetrendje"
 
 /**
  * A [date] napon mutatandó figyelmeztetés. A másnapi ünnep előre szól, és megelőzi az aznapi téli szünetet
